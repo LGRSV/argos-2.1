@@ -79,6 +79,12 @@ def prepara(R, X):
             if R.efeito[s] == "FU" and not R.tem_rl[s]: R.perto_rl.add(s); break
 
 
+def corta(R, X, s):
+    """Proteção de verdade na entrada do vão, que não é religador 79: encerra o T1. Lâmina e elo que não aguenta a carga não contam."""
+    n = R.disp[s]
+    return R.efeito[s] == "FU" and not (R.chave[n]["tipo"] == "FR" and R.elo[n] in VAZIO and not X["lamina_no_fusivel_religador_abre_t3"]) and not (n in R.elo_ruim and not X["elo_que_nao_aguenta_abre_t3"])
+
+
 def caminho(R, s):
     """Do vão até o disjuntor; None se o pedaço não chega nele."""
     L = []
@@ -87,7 +93,8 @@ def caminho(R, s):
 
 
 def corredores(R, X):
-    """T1 por ligação: subestação a subestação, tudo trifásico; e disjuntor até a área urbana de outra cidade, até o 1º monofásico."""
+    """T1 por ligação. Entre subestações: só se o caminho inteiro for trifásico e só tiver religador 79 (João, 21/12/2026).
+    Entre cidades: do disjuntor até a área urbana de outra cidade, parando no 1º monofásico ou na 1ª proteção que não é religador 79."""
     from scipy.spatial import cKDTree
     import numpy as np
     R._raiz = set(R.raiz); fr = set(X["fronteira_conta_como_subestacao"]); ns = [n for n in R.adj]; T = cKDTree(np.array([R.xy[n] for n in ns])); als = [{R.al[s] for s in R.adj[n]} for n in ns]
@@ -102,7 +109,7 @@ def corredores(R, X):
         if se(a) == se(b) or a[:2] != b[:2] and not {a, b} & fr: continue
         ca, cb = caminho(R, s), caminho(R, t)
         if b in fr or a in fr: ca, cb = [x for x in ca or () if not R.mono[x]], [x for x in cb or () if not R.mono[x]]
-        ok = bool(ca) and bool(cb) and not any(R.mono[x] for x in ca + cb); R.ligacoes.append((nome, a, b, se(a), se(b), ok))
+        meio = sorted({R.disp[x] for x in (ca or []) + (cb or []) if corta(R, X, x)}); ok = bool(ca) and bool(cb) and not any(R.mono[x] for x in ca + cb) and not meio; R.ligacoes.append((nome, a, b, se(a), se(b), ok, meio))
         if ok: R.t1_se.update(ca + cb)
     for s in range(R.N):
         if R.al[s] in fr and not R.mono[s]: R.t1_se.add(s)
@@ -121,26 +128,19 @@ def corredores(R, X):
         for u in m:
             if m[u] < X["area_urbana_minima_m"]: continue
             for x in reversed(caminho(R, ent[u]) or ()):
-                if R.mono[x]: break
+                if R.mono[x] or corta(R, X, x): break
                 R.t1_cid.add(x)
 
 
 def classifica(R, X):
     """Desce do disjuntor. base = classe que passa para os filhos; dono = ativo que decidiu; age = o ativo abriu trecho aqui."""
-    N = R.N; cor = R.t1_se | R.t1_cid; R.classe, R.base, R.dono, R.age = [3] * N, [0] * N, [None] * N, bytearray(N); corte = bytearray(N); ilha = set(R.ilha); modo = X["fusivel_no_caminho_do_t1"]
+    N = R.N; cor = R.t1_se | R.t1_cid; R.classe, R.base, R.dono, R.age = [3] * N, [0] * N, [None] * N, bytearray(N); ilha = set(R.ilha)
     for s in R.ordem:
-        p = R.pai[s]; d, o, k = (R.base[p], R.dono[p], corte[p]) if p is not None else (3, "sem ligação", 0) if s in ilha else (1, "DJ", 0); e, n = R.efeito[s], R.disp[s]
-        if e == "RL":
-            d, o, R.age[s] = 2, n, 1
-            if X["religador_79_corta_o_t1"]: k = 1
-        elif e == "FU":
-            lam = R.chave[n]["tipo"] == "FR" and R.elo[n] in VAZIO and not X["lamina_no_fusivel_religador_abre_t3"]; ruim = n in R.elo_ruim and (modo == "aguenta" and s in cor or not X["elo_que_nao_aguenta_abre_t3"])
-            if not (lam or ruim or R.tem_rl[s] and not X["fusivel_com_religador_depois_abre_t3"] or s in R.perto_rl and not X["primeiro_fusivel_ate_300m_do_religador_abre_t3"]):
-                d, o, R.age[s] = 3, n, 1
-                if modo != "nunca": k = 1
-        t1 = s in cor and not k
-        if t1: d, o, R.age[s] = 1, "DJ", 0
-        R.base[s], R.dono[s], corte[s] = d, o, k; R.classe[s] = 1 if t1 else 3 if R.mono[s] else d
+        p = R.pai[s]; d, o = (R.base[p], R.dono[p]) if p is not None else (3, "sem ligação") if s in ilha else (1, "DJ"); n = R.disp[s]
+        if s in cor: d, o = 1, "DJ"
+        elif R.efeito[s] == "RL": d, o, R.age[s] = 2, n, 1
+        elif corta(R, X, s) and not (R.tem_rl[s] and not X["fusivel_com_religador_depois_abre_t3"] or s in R.perto_rl and not X["primeiro_fusivel_ate_300m_do_religador_abre_t3"]): d, o, R.age[s] = 3, n, 1
+        R.base[s], R.dono[s] = d, o; R.classe[s] = 1 if s in cor else 3 if R.mono[s] else d
 
 
 def km(R, c=None):

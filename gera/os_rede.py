@@ -18,9 +18,12 @@ class Achador:
 
     def __init__(self, R, trafos):
         self.R = R; self.num, self.id = collections.defaultdict(list), {}; self.sai = collections.defaultdict(list); self.no_poste = collections.defaultdict(set)
-        for n, c in R.chave.items(): self.num[sem0(n)].append((c["no"], c["tipo"], c["al"], c["aberta"], n)); self.id[str(c["id"])] = c["no"]
         from scipy.spatial import cKDTree
         ns = list(R.adj); T = cKDTree(np.array([R.xy[n] for n in ns])); d, k = T.query(np.array([t[5] for t in trafos]), distance_upper_bound=30)
+        for n, c in R.chave.items():
+            self.id[str(c["id"])] = c["no"]                        # a chave aberta tem dois lados, um em cada alimentador
+            for no in {c["no"]} | ({ns[i] for i in T.query_ball_point(c["xy"], 15)} if c["aberta"] else set()):
+                for al in {R.al[s] for s in R.adj.get(no, ())} or {c["al"]}: self.num[sem0(n)].append((no, c["tipo"], al, c["aberta"], n))
         for t, dd, kk in zip(trafos, d, k):
             if dd <= 30: self.num[sem0(t[1])].append((ns[kk], "TR", t[2], False, t[1])); self.id[str(t[0])] = ns[kk]
         for s in range(R.N):
@@ -44,7 +47,7 @@ class Achador:
     def ativo(self, k, al):
         cs = self.num.get(k)
         if not cs: return None
-        n, tipo, a, aberta, nome = sorted(cs, key=lambda c: c[2] != al)[0]; ali = [x for x, _ in collections.Counter(self.R.al[s] for s in self.R.adj.get(n, ())).most_common()]
+        n, tipo, a, aberta, nome = sorted(cs, key=lambda c: (c[2] != al, c[0]))[0]; ali = [x for x, _ in collections.Counter(self.R.al[s] for s in self.R.adj.get(n, ())).most_common()]
         a = al if al in ali else next((x.strip() for x in (a or "").split(",") if x.strip() in ali), ali[0] if ali else al); return n, tipo, self.bloco(n, nome, a) if tipo in CHAVES else None, aberta, a
 
     def bloco(self, n, nome, al):
@@ -61,8 +64,10 @@ class Achador:
 
     def entre(self, a, b, al):
         """Caminho na rede entre dois pontos do mesmo alimentador."""
-        R = self.R; chega = lambda n: next((s for s in R.adj.get(n, ()) if R.al[s] == al and R.up[s] != n), None); ca, cb = self.subida(chega(a)), self.subida(chega(b))
-        if not cb or ca and cb and ca[-1] != cb[-1]: return None
+        R = self.R; toca = lambda n: any(R.al[s] == al for s in R.adj.get(n, ()))
+        if not toca(a) or not toca(b): return None                 # um dos dois está em outro alimentador
+        chega = lambda n: next((s for s in R.adj.get(n, ()) if R.al[s] == al and R.up[s] != n), None); ca, cb = self.subida(chega(a)), self.subida(chega(b))
+        if ca and cb and R.up[ca[-1]] != R.up[cb[-1]]: return None
         return sorted(set(ca) ^ set(cb))
 
     def perto(self, base, metros, ja=()):
@@ -167,3 +172,74 @@ def faixa(R, A, d, X):
             for s in o["vaos"]:
                 if ult[s] is None or o["dia"] > L[ult[s]]["dia"]: ult[s] = i
     return L, ult
+
+
+def soma(R, vaos):
+    k = collections.Counter()
+    for s in vaos: k[R.classe[s]] += R.m[s]
+    return {c: round(v) for c, v in k.items()}
+
+
+def inspecao(R, A, d, X):
+    """OS executadas das equipes IN, de 2022 em diante, sem as de subestação. Vai do ativo inicial até as próximas chaves;
+    se for o alimentador inteiro, cobre ele todo; conserto feito pela equipe IN pinta só os vãos do poste."""
+    I = X["inspecao"]; q = d[d.num.str.split(" ").str[0].str.contains(I["equipes_com"], regex=False) & ~d.DESCESQUEMA.fillna("").str.rstrip().str.upper().str.endswith("- SE")]; L, por = [], collections.defaultdict(list)
+    for s in range(R.N): por[R.al[s]].append(s)
+    for r in q.itertuples():
+        ex = r.SITUACAO == "EXECUTADA"; dia = data_do_servico(r.INICIO_EXEC, r.FIM_EXEC, r.DATA_CRIACAO, 60) if ex else None; cr = r.DATA_CRIACAO.date() if r.DATA_CRIACAO == r.DATA_CRIACAO else None
+        if ex and (not dia or dia.year < I["desde"]) or not ex and (not cr or cr.year < I["desde"]): continue
+        al, t = r.ALIMENTADOR or "", G.sem_acento(r.DESCESQUEMA); insp = t.startswith("INSP")
+        if not ex: v, como = [], "aberta"
+        elif insp and r.ELEMENTO == al: v, como = por.get(al, []), "alimentador inteiro"
+        elif r.ELEMENTO == al: v, como = [], "sem ponto na OS"
+        else: v, como = A.acha(al, "", r.ELEMENTO or "", r.ESTRUTURA or "", not insp)[:2]
+        L.append(dict(os=r.num, task=str(r.TASK or "").split(".")[0], al=al, dia=dia, criada=cr, tipo=re.sub(r"^INSP\s*-\s*(INSPECAO\s+)?", "", t)[:40].capitalize(), insp=insp, vaos=v, como=como, ini=r.ELEMENTO or "", m=soma(R, v)))
+    ult = [None] * R.N
+    for i, o in enumerate(L):
+        for s in o["vaos"]:
+            if ult[s] is None or o["dia"] > L[ult[s]]["dia"]: ult[s] = i
+    return L, ult
+
+
+def geradas(R, A, d, INSP, base):
+    """OS de manutenção que nasceram de uma inspeção: a tarefa anterior da OS é a tarefa da inspeção."""
+    mae = {o["task"]: i for i, o in enumerate(INSP) if o["insp"] and o["task"]}; ant = d.PREVIOUSTASK.fillna("").astype(str).str.split(".").str[0]; q = d[ant.isin(mae) & ~d.DESCESQUEMA.fillna("").str.startswith("INSP")]; L = []
+    for r in q.itertuples():
+        i = mae[str(r.PREVIOUSTASK).split(".")[0]]; ex = r.SITUACAO == "EXECUTADA"; lim = r.DATA_LIMITE.date() if r.DATA_LIMITE == r.DATA_LIMITE else None; dia = (r.FIM_EXEC if r.FIM_EXEC == r.FIM_EXEC else r.INICIO_EXEC); dia = dia.date() if ex and dia == dia else None
+        sit = ("no prazo" if not lim or not dia or dia <= lim else "fora do prazo") if ex else "vencida" if lim and lim < base else "a fazer"; p = (r.ALIMENTADOR or "", r.ELEMENTO or "", r.ESTRUTURA or ""); v = A.acha(p[0], "", p[1], p[2], True)[0]
+        L.append(dict(os=r.num, insp=i, al=p[0], tipo=(r.DESCESQUEMA or "").strip(), sit=sit, dia=dia, lim=lim, vao=v[0] if v else None, no=no_do(R, A, p, v) if v else None, el=p[1]))
+    return L
+
+
+EQ_DMSL = re.compile(r"^ETO-(SE|TL|TELE|LT|PROT|AUTOM|LD-?(AR|PA|GU)(\d|$))")
+
+
+def departamento(exe, tipo, eq, desc):
+    """Para na primeira que servir: DMSL, DEOP, outra equipe executora (DCMD) e, sem equipe executora, o código da equipe."""
+    exe = (exe or "").upper()
+    if "DMSL" in exe or tipo.upper().startswith("DMSL"): return "DMSL"
+    if exe == "DEOP" or "NAE DEOP" in desc: return "DEOP"
+    if exe: return "DCMD"
+    return "DEOP" if eq.startswith("ETO-OP") else "DMSL" if EQ_DMSL.match(eq) else "DCMD"
+
+
+def executadas(R, A, d, X):
+    """Manutenção feita (MC, MP e DMSL) no ativo onde foi feita. OS espelho conta uma vez. Limpeza de faixa fica na camada dela."""
+    t = d.DESCESQUEMA.fillna(""); q = d[(d.SITUACAO == "EXECUTADA") & (t.str.match(r"^M[CP] - ") | t.str.upper().str.startswith("DMSL - ") & ~t.str.upper().str.contains("COMISSIONAMENTO")) & ~t.isin(X["faixa"]["esquemas"])]; L, vis, onde = [], set(), {}
+    for r in q.itertuples():
+        dia = r.FIM_EXEC if r.FIM_EXEC == r.FIM_EXEC else r.INICIO_EXEC
+        if dia != dia or dia.year < 2022: continue
+        desc = r.DESCRICAO_OS or ""; k = (r.DESCESQUEMA, r.ESTRUTURA or r.ELEMENTO, dia.date(), desc)
+        if desc and k in vis: continue
+        vis.add(k); p = (r.ALIMENTADOR or "", r.ELEMENTO or "", r.ESTRUTURA or "")
+        if p not in onde: v = A.acha(p[0], "", p[1], p[2], True)[0]; onde[p] = (v[0], no_do(R, A, p, v)) if v else None
+        o = onde[p]; L.append((r.num, r.DESCESQUEMA.strip(), departamento(r.EQUIPE_EXECUTORA, r.DESCESQUEMA, r.num.split(" ")[0], desc), dia.date(), p[0], o[0] if o else None, o[1] if o else None, p[1]))
+    return L
+
+
+def no_do(R, A, p, v):
+    """Ponto exato do serviço: o nó do ativo ou do poste da OS; senão, a ponta do vão."""
+    n = A.id.get(p[2][4:]) if p[2].startswith("190-") else None
+    if n is None and p[2].startswith("190-"): n = next(iter(sorted(A.no_poste.get(p[2][4:], ()))), None)
+    if n is None: a = A.ativo(sem0(p[1]), p[0]) if p[1] else None; n = a[0] if a else None
+    return n if n is not None and n in R.xy else R.n1[v[0]]

@@ -71,6 +71,21 @@ def sem_acento(s):
     return "".join(c for c in unicodedata.normalize("NFKD", str(s or "").upper()) if not unicodedata.combining(c)).strip()
 
 
+_AC = None
+
+
+def bonito(nome):
+    """'SE GUARAI II' -> 'Guaraí II': acento pelo nome oficial do município, algarismo romano em maiúscula."""
+    global _AC
+    if _AC is None:
+        with open(os.path.join(RAIZ, "base", "municipios.json"), encoding="utf-8") as f: _AC = {k: v[0] for k, v in json.load(f).items()}
+        _AC.update({"ALIANCA": "Aliança", "PALMEIROPOLIS": "Palmeirópolis", "PARAISO": "Paraíso", "CRISTALANDIA": "Cristalândia", "AXIXA": "Axixá", "ITAPORA": "Itaporã", "PARANA": "Paranã", "DIANOPOLIS": "Dianópolis", "CONCEICAO": "Conceição", "SAO": "São", "TRES": "Três", "MARILANDIA": "Marilândia", "AUGUSTINOPOLIS": "Augustinópolis"})
+    n = sem_acento(nome); n = n[3:] if n.startswith("SE ") else n; r, p = "", n.split()
+    while p:
+        k = next((i for i in range(len(p), 0, -1) if " ".join(p[:i]) in _AC), 0); w = _AC[" ".join(p[:k])] if k else p[0] if p[0] in ("I", "II", "III", "IV", "V", "UHE", "PCH", "SU", "LT", "KV") else p[0].lower() if p[0] in ("DO", "DA", "DE", "DOS", "DAS") else p[0].capitalize(); r += " " + w; p = p[k or 1:]
+    return r.strip()
+
+
 class Areas:
     """Polígonos com nome (municípios, zonas urbanas): em qual deles cada ponto está. Contas compiladas (numba)."""
 

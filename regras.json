@@ -1,26 +1,49 @@
 {
  "classe": {
   "religador_que_abre_t2": "79",
+  "caminho_entre_subestacoes": "todo trifásico e só com religador 79",
   "elo_padrao": "^\\d+([.,]\\d+)?[KHT]$",
-  "religador_79_corta_o_t1": false,
-  "fusivel_no_caminho_do_t1": "aguenta",
   "elo_que_nao_aguenta_abre_t3": false,
   "elo_nao_aguenta_acima_de": 5,
   "lamina_no_fusivel_religador_abre_t3": false,
-  "fronteira_conta_como_subestacao": ["PS01251118"],
+  "fronteira_conta_como_subestacao": [
+   "PS01251118"
+  ],
   "fusivel_com_religador_depois_abre_t3": false,
   "primeiro_fusivel_ate_300m_do_religador_abre_t3": false,
   "metros_do_primeiro_fusivel": 300,
   "area_urbana_minima_m": 200
  },
  "faixa": {
-  "esquemas": ["MC - LIMPEZA DE FAIXA RD", "MC - LIMPEZA DE FAIXA LD"],
-  "equipes": ["ETO-RD-PA", "ETO-RD-PS", "ETO-RD-PO", "ETO-RD-GR", "ETO-RD-AR", "ETO-RD-AG", "ETO-RD-GU", "ETO-RD-DP"],
+  "esquemas": [
+   "MC - LIMPEZA DE FAIXA RD",
+   "MC - LIMPEZA DE FAIXA LD"
+  ],
+  "equipes": [
+   "ETO-RD-PA",
+   "ETO-RD-PS",
+   "ETO-RD-PO",
+   "ETO-RD-GR",
+   "ETO-RD-AR",
+   "ETO-RD-AG",
+   "ETO-RD-GU",
+   "ETO-RD-DP"
+  ],
   "desde": 2022,
-  "prazo_meses": {"1": 36, "2": 48, "3": 60},
+  "prazo_meses": {
+   "1": 36,
+   "2": 48,
+   "3": 60
+  },
   "avisa_antes_meses": 12,
   "fechamento_em_lote_dias": 60
  },
- "inspecao": {"equipes_com": "-IN", "desde": 2022},
- "conferencia": {"variacao_maxima": 0.2, "diferenca_maxima_km": 0.001}
+ "inspecao": {
+  "equipes_com": "-IN",
+  "desde": 2022
+ },
+ "conferencia": {
+  "variacao_maxima": 0.2,
+  "diferenca_maxima_km": 0.001
+ }
 }
