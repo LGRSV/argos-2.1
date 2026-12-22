@@ -12,16 +12,16 @@ def cadastro(R):
     for s in range(R.N): m[R.al[s]][R.mun[s]] += R.m[s]
     o = {}
     for a, c in m.items():
-        q = next((MU[k] for k, _ in c.most_common() if k in MU), None); sg = R.se_al.get(a); o[a] = dict(se=nome.get(sg) or sg or "", polo=q[1] if q else "", reg=q[2] if q else "", mun=[MU[k][0] for k, v in c.most_common() if k in MU and v > 50])
+        q = next((MU[k] for k, _ in c.most_common() if k in MU and MU[k][1]), None); sg = R.se_al.get(a); o[a] = dict(se=nome.get(sg) or sg or "", polo=q[1] if q else "", reg=q[2] if q else "", mun=[MU[k][0] for k, v in c.most_common() if k in MU and v > 50])
     return o, MU
 
 
-def tudo(R, FX, ULT, pasta, bases, bt=None, IN=(), ULTI=None):
+def tudo(R, FX, ULT, pasta, bases, bt=None, IN=(), ULTI=None, ram=None):
     os.makedirs(pasta + "/al", exist_ok=True); CAD, MU = cadastro(R); of = G.oficial(R); T = R.trechos; por = collections.defaultdict(list); osal = collections.defaultdict(set); fx = collections.defaultdict(collections.Counter); est = collections.defaultdict(lambda: [0, 0, 0]); bb = {}; fi = collections.defaultdict(collections.Counter)
     for t, x in enumerate(T): por[x["al"]].append(t)
     for i, o in enumerate(FX):
         for a in {R.al[s] for s in o["vaos"]} or {o["al"]}: osal[a].add(i)
-    ano = lambda s: FX[ULT[s]]["dia"].year if ULT[s] is not None else 0
+    novos, rep = repetidas(R, FX)
     for s in range(R.N):
         o = ULT[s]; d = FX[o]["dia"].year * 100 + FX[o]["dia"].month if o is not None else 0; fx[R.trecho[s]][int(FX[o]["dia"].strftime("%Y%m%d")) if d else 0] += R.m[s]; fi[R.trecho[s]][int(IN[ULTI[s]]["dia"].strftime("%Y%m%d")) if ULTI and ULTI[s] is not None else 0] += R.m[s]; est[d][R.classe[s] - 1] += R.m[s]; b = bb.setdefault(R.al[s], [90, 180, -90, -180])
         for la, lo in (R.geo[s][0], R.geo[s][-1]): b[0] = min(b[0], la); b[1] = min(b[1], lo); b[2] = max(b[2], la); b[3] = max(b[3], lo)
@@ -29,13 +29,13 @@ def tudo(R, FX, ULT, pasta, bases, bt=None, IN=(), ULTI=None):
     for a, ts in sorted(por.items()):
         ts.sort(key=lambda t: (T[t]["classe"], T[t]["dist"])); km, n = [0, 0, 0], [0, 0, 0]
         for t in ts: km[T[t]["classe"] - 1] += T[t]["m"]; n[T[t]["classe"] - 1] += 1
-        c = CAD[a]; als.append([a, c["se"], c["polo"], c["reg"], [round(v, 4) for v in bb[a]], [round(v) for v in km], n, round((bt or {}).get(a, 0))])
-        tr = [[t + 1, T[t]["nome"], T[t]["classe"], T[t]["ini"], T[t]["fim"][:8], len(T[t]["fim"]), round(T[t]["m"]), T[t]["fases"], [MU[m][0] for m in T[t]["mun"] if m in MU][:4], {str(d): round(m) for d, m in sorted(fx[t].items(), reverse=True)}, T[t]["cima"], meio(R, T[t]["vaos"]), {str(k): round(m) for k, m in fi[t].items() if k}] for t in ts]
+        c = CAD[a]; als.append([a, c["se"], c["polo"], c["reg"], [round(v, 4) for v in bb[a]], [round(v) for v in km], n, round((bt or {}).get(a, 0)), round((ram or {}).get(a, 0))])
+        tr = [[t + 1, T[t]["nome"], T[t]["classe"], T[t]["ini"], T[t]["fim"][:8], len(T[t]["fim"]), round(T[t]["m"]), T[t]["fases"], [MU[m][0] for m in T[t]["mun"] if m in MU], {str(d): round(m) for d, m in sorted(fx[t].items(), reverse=True)}, T[t]["cima"], meio(R, T[t]["vaos"]), {str(k): round(m) for k, m in fi[t].items() if k}] for t in ts]
         L = sorted((FX[i] for i in osal[a]), key=lambda o: str(o["dia"] or o["criada"] or ""), reverse=True)
-        grava(f"{pasta}/al/{a}.json", dict(al=a, **c, tr=tr, os=[[o["os"], o["sit"], str(o["dia"] or ""), str(o["criada"] or ""), o["km"], o["km_rede"], o["como"], of(o["ini"]), of(o["fim"]), [o["m"].get(k, 0) for k in (1, 2, 3)], o["av"], o["parcial"], o["mae"], centro(R, o), onde(R, o, a)] for o in L]))
+        grava(f"{pasta}/al/{a}.json", dict(al=a, **c, tr=tr, os=[[o["os"], o["sit"], str(o["dia"] or ""), str(o["criada"] or ""), o["km"], o["km_rede"], o["como"], of(o["ini"]), of(o["fim"]), [o["m"].get(k, 0) for k in (1, 2, 3)], o["av"], o["parcial"], o["mae"], centro(R, o), onde(R, o, a), novos[o["os"]], rep.get(o["os"])] for o in L]))
     q = collections.Counter()
     for s, m in zip(R.classe, R.m): q[s] += m
-    grava(pasta + "/resumo.json", dict(bases=bases, km=[round(q[k]) for k in (1, 2, 3)], bt=round(sum((bt or {}).values())), faixa={str(d): [round(v) for v in w] for d, w in sorted(est.items(), reverse=True)}, als=als,
+    grava(pasta + "/resumo.json", dict(bases=bases, km=[round(q[k]) for k in (1, 2, 3)], abertas=abertas(FX), bt=round(sum((bt or {}).values())), ramal=round(sum((ram or {}).values())), faixa={str(d): [round(v) for v in w] for d, w in sorted(est.items(), reverse=True)}, als=als,
                                        regras=dict(prazo=bases.pop("_prazo"), avisa=bases.pop("_avisa"))))
     return len(als)
 
@@ -46,11 +46,39 @@ def meio(R, v):
 
 
 def onde(R, o, al):
-    """Trechos que a OS atendeu neste alimentador, do maior para o menor, e o tamanho total deles."""
+    """Trechos que a OS atendeu neste alimentador, do maior para o menor, o tamanho total deles e quanto dele a OS fez."""
     k = collections.Counter()
     for s in o["vaos"]:
         if R.al[s] == al: k[R.trecho[s]] += R.m[s]
-    m = [t for t, v in k.most_common() if v > 100 or len(k) == 1]; return [[t + 1 for t in m[:12]], round(sum(R.trechos[t]["m"] for t in m))]
+    L = vale(R, k); return [L, round(sum(R.trechos[t - 1]["m"] for t in L)), round(sum(k[t - 1] for t in L))]
+
+
+def vale(R, k):
+    """Trechos que a OS atendeu de verdade, do maior para o menor: 10% do trecho ou 300 m, o mesmo corte da data e da situação dele na tela (selecao.js, conta)."""
+    return [t + 1 for t, v in k.most_common() if v > min(300, .1 * R.trechos[t]["m"])]
+
+
+def repetidas(R, FX):
+    """Duas OS no mesmo lugar e no mesmo ano: os metros valem só na primeira. Devolve os metros novos de cada OS, por classe, e de que OS são os repetidos."""
+    dono, novos, rep = {}, {}, {}
+    for o in sorted(FX, key=lambda o: (str(o["dia"] or "9999"), o["os"])):
+        k, r = collections.Counter(), collections.Counter()
+        for s in o["vaos"]:
+            if o["sit"] != "feita": k[R.classe[s]] += R.m[s]; continue
+            d = dono.setdefault((o["dia"].year, s), o["os"])
+            if d == o["os"]: k[R.classe[s]] += R.m[s]
+            else: r[d] += R.m[s]
+        novos[o["os"]] = [round(k[c]) for c in (1, 2, 3)]
+        if r and sum(r.values()) > 500: rep[o["os"]] = [r.most_common(1)[0][0], round(sum(r.values()))]
+    return novos, rep
+
+
+def abertas(FX):
+    """Metros das OS de faixa ainda não feitas, por situação e classe."""
+    k = {}
+    for o in FX:
+        if o["sit"] in ("criada", "pendente"): v = k.setdefault(o["sit"], [0, 0, 0]); k[o["sit"]] = [a + o["m"].get(c, 0) for c, a in zip((1, 2, 3), v)]
+    return k
 
 
 def centro(R, o):

@@ -111,6 +111,22 @@ gerada: {n: 'Manutenção que a inspeção gerou', f: 'Mostra o que saiu de cada
   c: ['O poste fica com a cor da pior situação dele.'],
   e: 'A ETO-INPS01 000518/2026 gerou 39 manutenções já feitas. Uma delas: ETO-RD-PO 001501/2026, de isolador, em 30/09/2026.'},
 
+tmb: {n: 'Base do TMAE', f: 'O arquivo que diz quanto tempo levou cada atendimento de emergência.', s: [
+  ['p', 'Lê um arquivo por mês', 'São os mesmos que alimentam o diagnóstico enviado ao Sandro.', 'TMAE_MMAAAA'],
+  ['q', 'O número da ocorrência se repete?', '', 'mesmo número', 'sim', 'Vale a primeira linha, as outras saem'],
+  ['p', 'Fica no mês em que foi aberta', 'Mesmo que a equipe só termine no mês seguinte.', 'data de abertura']],
+  c: ['Texto livre e nome de quem lançou não vão para o site.']},
+
+tma: {n: 'TMAE na rede', f: 'Mostra quanto tempo a equipe leva para atender uma emergência e onde esse tempo é gasto.', s: [
+  ['p', 'Conta os atendimentos', 'Cada ocorrência vale 1, seja de um trafo ou de uma casa só.', '1 número = 1 atendimento'],
+  ['r', 'Que tipo de atendimento é?', 'As mesmas cinco partes da planilha do diagnóstico.', [['Um consumidor só', 'Não tem lugar na rede: conta no alimentador'], ['Baixa tensão ou subestação', 'Coletivo, fora da média tensão'], ['Improcedente', 'A equipe foi e não havia defeito'], ['Dia crítico', 'Média tensão em dia de temporal'], ['MT no Painel', 'O que sobra da média tensão']]],
+  ['p', 'Divide o tempo em três', 'Preparar para sair (TMP), chegar no local (TMD) e consertar (TME).', 'TMP + TMD + TME = tempo do atendimento'],
+  ['p', 'Acha o ativo e o trecho', 'A mesma regra da NAE: religador e fusível no trecho que abrem, trafo onde está, disjuntor no T1.', 'código do ativo'],
+  ['q', 'O código não existe mais?', 'Por exemplo, o fusível 03 que virou fusível religador 33.', 'mesmo final de número no alimentador', 'sim', 'Vale o ativo que entrou no lugar'],
+  ['p', 'Tira a média', 'No polo, na regional e no estado, soma todos os minutos antes de dividir.', 'minutos ÷ atendimentos']],
+  c: ['Entram todas as causas. O botão "Só vegetação" deixa igual à NAE.', 'No mapa, o número é a quantidade e a cor é o tempo médio.'],
+  e: 'Em 2026, até 06/12: 106.050 atendimentos e 598 min em média. Só a MT no Painel: 37.872 atendimentos e 701 min.'},
+
 exec: {n: 'Manutenção executada', f: 'Mostra tudo que foi consertado ou prevenido em cada ativo, e por qual departamento.', v: 'serv', s: [
   ['q', 'É manutenção?', 'Corretiva, preventiva ou serviço do DMSL.', 'tipo começa com "MC", "MP" ou "DMSL"', 'não', 'Não entra'],
   ['q', 'Já foi executada?', '', 'SITUACAO = "EXECUTADA"', 'não', 'Não conta como manutenção feita'],
@@ -119,7 +135,9 @@ exec: {n: 'Manutenção executada', f: 'Mostra tudo que foi consertado ou preven
     ['DMSL', 'A equipe executora diz DMSL, ou o tipo é "DMSL - ..."'], ['DEOP', 'A equipe executora é DEOP, ou a descrição diz "NAE DEOP"'],
     ['DCMD', 'A equipe executora é outra: linha viva ou linha morta'], ['Sem equipe executora', 'Vale o código: ETO-OP é DEOP; ETO-SE, TL, LT, PROT são DMSL; o resto é DCMD']]],
   ['p', 'Acha o ativo', 'Primeiro o poste ou ativo da ESTRUTURA. Sem ele, o ELEMENTO.', 'ESTRUTURA → ELEMENTO'],
-  ['q', 'Achou no mapa?', '', 'ativo existe no GIS', 'não', 'Aparece só na lista, com o total à parte'],
+  ['q', 'A equipe é de inspeção?', '', 'equipe com -IN', 'sim', 'Já está na inspeção: não conta de novo'],
+  ['q', 'Achou no mapa?', '', 'ativo existe no GIS', 'não', 'Aparece na linha "Sem lugar no mapa"'],
+  ['q', 'O serviço foi num religador ou fusível?', '', 'a chave abre um trecho', 'sim', 'Conta no trecho que ela abre, igual à NAE'],
   ['p', 'Soma no ativo e no trecho', 'Um símbolo por ativo, na cor do ano do último serviço, com a quantidade.', 'conta por ativo, trecho, ano e departamento']],
   c: ['Os botões DCMD, DEOP e DMSL tiram as OS do mapa, dos totais e do relatório ao mesmo tempo.']},
 

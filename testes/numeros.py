@@ -103,8 +103,30 @@ for c, _, at in pmtiles("serv.pmtiles", 6):
     for k, v in at.items():
         if k != "a" and c.endswith("0"): mp0[c[:-1]][k] += v
 for k, n in (("man", "Manutenção (OS)"), ("ger", "Insp→manut (OS)"), ("nae", "NAE (ocorrências)")):
-    f = sum(SV[k].values()); ve(n + ": legenda do estado x alimentadores", f, sum(ct[k].values()) + fora.get(k, 0) * (k != "nae")); ve(n + ": mapa de perto x com lugar", sum(mp[k].values()), sum(ct[k].values()) - nl[k]); ve(n + ": mapa de longe x de perto", sum(mp0[k].values()), sum(mp[k].values()))
+    f = sum(SV[k].values()); ve(n + ": legenda do estado x alimentadores", f, sum(ct[k].values())); ve(n + ": mapa de perto x com lugar", sum(mp[k].values()), sum(ct[k].values()) - nl[k]); ve(n + ": mapa de longe x de perto", sum(mp0[k].values()), sum(mp[k].values()))
+    ve(n + ": classe a classe, painel x legenda", 0, sum(abs(ct[k][q] - SV[k].get(q, 0)) for q in set(ct[k]) | set(SV[k]) if q[0] != "0"))
     ve(n + ": classe a classe, mapa x legenda", 0, sum(abs(mp[k][q] - SV[k].get(q, 0)) for q in set(mp[k]) | set(SV[k]) if q[0] != "0"))
+print("== TMAE: totais do estado x um a um x mapa"); TM = J("tmae.json"); a4 = lambda x: [round(v) for v in x]; pn = collections.defaultdict(lambda: [0, 0, 0, 0]); um = collections.defaultdict(lambda: [0, 0, 0, 0]); vg = {i for i, s in enumerate(TM["subcausas"]) if s.startswith(("Árvore", "Eucalipto"))}; ma = TM["causas"].index("Meio ambiente"); mt = collections.Counter(); esp = collections.Counter()
+for a, x in TM["al"].items():
+    for k, v in x.items():
+        for i in range(4): pn[(a, k)][i] += v[i]
+for a in als:
+    t = J(f"tm/{a}.json")
+    for r in t["tm"]:
+        if r[1] // 10 ** 8 != TM["ano"]: continue
+        c = t["pt"][r[8]][3] if r[8] >= 0 else 0; veg = r[3] == ma and r[4] in vg; m = "%02d" % (r[1] // 10 ** 6 % 100); u = um[(a, f"{c}{r[2]}{m}{'v' if veg else 'o'}")]; u[0] += 1; u[1] += r[5]; u[2] += r[6]; u[3] += r[7]
+        if c:
+            for f in "a" + "p" * (r[2] == "P") + "v" * veg + "w" * (r[2] == "P" and veg): esp[f"{c}{f}{m}"] += 1; esp[f"{c}{f.upper()}{m}"] += sum(r[5:8])
+    for x in t["pt"]:
+        if ids.get(x[4], ("",))[0] != a or ids[x[4]][1] != x[3]: E.append(f"{a}: atendimento no ativo {x[0]} com trecho ou classe de outro lugar")
+ve("chaves diferentes entre tmae.json e tm/", 0, sum(1 for k in set(pn) | set(um) if k[0] and pn[k] != um[k])); ve("atendimentos: tmae.json x total do ano", sum(v[0] for v in pn.values()), TM["anos"][str(TM["ano"])][0])
+for z, nome in ((14, "de perto"), (6, "de longe")):
+    mt = collections.Counter()
+    for c, _, at in pmtiles("tmae.pmtiles", z):
+        if (c == "tm0") == (z == 6):
+            for k, v in at.items():
+                if k != "a": mt[k] += v
+    ve(f"mapa {nome} x um a um, atendimentos e minutos", 0, sum(abs(mt[k] - esp[k]) for k in set(mt) | set(esp)))
 print("== linhas do mapa"); cl = {}
 for c, i, at in pmtiles("rede.pmtiles", 14):
     if c == "mt" and i in ids and (ids[i][0] != at["a"] or ids[i][1] != at["c"] or at.get("n", ids[i][2]) != ids[i][2]): cl[i] = at

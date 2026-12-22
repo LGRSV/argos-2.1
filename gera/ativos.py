@@ -4,6 +4,7 @@ import gis as G
 
 
 def tudo(R, trafos, pasta):
+    """A chave fica no trecho que ela abre (João, 17/12), a mesma regra da manutenção e da NAE (os_rede.vao_do)."""
     import numpy as np
     from scipy.spatial import cKDTree
     os.makedirs(pasta + "/at", exist_ok=True)
@@ -13,11 +14,12 @@ def tudo(R, trafos, pasta):
     for n, c in R.chave.items():
         ss = R.adj.get(c["no"], ()); s = abre.get(n); cima = next((x for x in ss if R.al[x] in c["al"] and R.up[x] != c["no"]), None) if ss else None; s0 = cima if cima is not None else s if s is not None else ss[0] if ss else None
         if s0 is None: continue
-        la, lo = G.utm_ll(*c["xy"]); k = "RL" if c["tipo"] == "RD" and n.startswith("79") else "RO" if c["tipo"] == "RD" else c["tipo"]; poe(s0, n, k, "" if c["elo"] in ("0",) else c["elo"], int(c["aberta"]), R.classe[s] if s is not None else 0, round(la, 5), round(lo, 5))
+        la, lo = G.utm_ll(*c["xy"]); k = "RL" if c["tipo"] == "RD" and n.startswith("79") else "RO" if c["tipo"] == "RD" else c["tipo"]; poe(s if s is not None else s0, n, k, "" if c["elo"] in ("0",) else str(c["elo"] or "").replace(".", ","), int(c["aberta"]), R.classe[s] if s is not None else 0, round(la, 5), round(lo, 5))
     ns = list(R.adj); T = cKDTree(np.array([R.xy[n] for n in ns])); d, k = T.query(np.array([t[5] for t in trafos]), distance_upper_bound=60)
     for t, dd, kk in zip(trafos, d, k):
         if dd > 60: continue
-        ss = R.adj[ns[kk]]; s = next((x for x in ss if R.al[x] == t[2] and R.up[x] != ns[kk]), next((x for x in ss if R.up[x] != ns[kk]), ss[0])); la, lo = G.utm_ll(*t[5]); poe(s, t[1], "TR", ("%g kVA" % t[4]) + (" particular" if t[6] != "Energisa" else ""), 0, 0, round(la, 5), round(lo, 5))
+        ss = R.adj[ns[kk]]; s = next((x for x in ss if R.al[x] == t[2] and R.up[x] != ns[kk]), next((x for x in ss if R.up[x] != ns[kk]), ss[0])); la, lo = G.utm_ll(*t[5]); poe(s, t[1], "TR", ("%g kVA" % t[4]).replace(".", ",") + (" particular" if t[6] != "Energisa" else ""), 0, 0, round(la, 5), round(lo, 5))
+    for t in R.trechos: A[t["al"]]                               # alimentador sem ativo também tem arquivo, vazio
     for al, L in A.items():
         with open(f"{pasta}/at/{al}.json", "w", encoding="utf-8") as f: json.dump(sorted(L, key=lambda x: x[0]), f, ensure_ascii=False, separators=(",", ":"))
     busca(R, A, pasta); return {d: round(sum(os.path.getsize(f"{pasta}/{d}/{x}") for x in os.listdir(f"{pasta}/{d}")) / 1e6, 1) for d in ("at", "busca")}

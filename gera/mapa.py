@@ -200,8 +200,12 @@ def ativos(R, trafos, arq):
         if origem == "disjuntor": i += 1; L.append((i, {"k": "DJ", "n": "DJ " + a, "a": a, "c": 1}, G.utm_ll(*R.xy[n]), 7))
     for n, c in R.chave.items():
         ss = R.adj.get(c["no"], ()); al = next((R.al[s] for s in ss if R.al[s] in c["al"]), R.al[ss[0]] if ss else c["al"]); k = "RL" if c["tipo"] == "RD" and n.startswith("79") else "RO" if c["tipo"] == "RD" else c["tipo"]; i += 1
-        L.append((i, {"k": k, "n": n, "a": al, "c": abre.get(n) or min((R.classe[s] for s in ss), default=3), **({"x": 1} if c["aberta"] else {}), **({"e": c["elo"]} if c["elo"] not in ("", "0") else {}), **({"b": 1} if n in abre else {})}, G.utm_ll(*c["xy"]), 7 if k == "RL" else 12))
-    for _, n, al, b, kva, p, dono, fase in trafos: i += 1; L.append((i, {"k": "TR", "n": n, "a": al, "w": str(kva).rstrip("0").rstrip("."), **({"p": 1} if dono != "Energisa" else {})}, G.utm_ll(*p), 14))
+        L.append((i, {"k": k, "n": n, "a": al, "c": abre.get(n) or min((R.classe[s] for s in ss), default=3), **({"x": 1} if c["aberta"] else {}), **({"e": str(c["elo"]).replace(".", ",")} if c["elo"] not in ("", "0") else {}), **({"b": 1} if n in abre else {})}, G.utm_ll(*c["xy"]), 7 if k == "RL" else 12))
+    import numpy as np; from scipy.spatial import cKDTree
+    ns = list(R.adj); D, K = cKDTree(np.array([R.xy[n] for n in ns])).query(np.array([t[5] for t in trafos]), distance_upper_bound=60)
+    for (_, n, al, b, kva, p, dono, fase), d, j in zip(trafos, D, K):
+        s = min(R.adj[ns[j]], key=lambda s: (R.al[s] != al, R.up[s] == ns[j], s)) if d <= 60 else None      # o trafo segue a classe do vão que o alimenta
+        i += 1; L.append((i, {"k": "TR", "n": n, "a": R.al[s] if s is not None else al, **({"c": R.classe[s]} if s is not None else {}), "w": str(kva).rstrip("0").rstrip(".").replace(".", ","), **({"p": 1} if dono != "Energisa" else {})}, G.utm_ll(*p), 14))
     t = collections.defaultdict(list); poe_pontos(t, L, range(ZMAX, ZMIN - 1, -1)); return fecha(arq, {"at": t}), collections.Counter(x[1]["k"] for x in L)
 
 
@@ -212,7 +216,7 @@ def municipios(arq, tol=.0007):
     with open(os.path.join(G.RAIZ, "base", "municipios.json"), encoding="utf-8") as f: N = json.load(f)
     for nome, b in c.execute("select Name, geom from municipios_gsa"):
         n = N.get(G.sem_acento(nome))
-        if not n: continue
+        if not n or not n[1]: continue                             # pedacinho de município de outro estado
         an = [[(round(q[1], 4), round(q[0], 4)) for q in dp([G.ll(s, p) for p in a], tol)] for a in G.geom(b)]; an = [a for a in an if len(a) > 3]; m = max(an, key=len); A = sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(m, m[1:])) / 2
         cx = sum((p[0] + q[0]) * (p[0] * q[1] - q[0] * p[1]) for p, q in zip(m, m[1:])) / 6 / A; cy = sum((p[1] + q[1]) * (p[0] * q[1] - q[0] * p[1]) for p, q in zip(m, m[1:])) / 6 / A
         F.append({"type": "Feature", "properties": {"n": n[0], "p": n[1], "r": n[2], "x": round(cx, 4), "y": round(cy, 4)}, "geometry": {"type": "MultiPolygon", "coordinates": [[a] for a in an]}})
@@ -221,8 +225,8 @@ def municipios(arq, tol=.0007):
 
 
 def baixa(vaos, arq):
-    """Baixa tensão, só de perto (zoom 14 em diante): uma feição por alimentador em cada pedaço do mapa. vaos = (alimentador, [(lat, lon)])."""
+    """Baixa tensão, só de perto (zoom 14 em diante): uma feição por alimentador em cada pedaço do mapa. vaos = ((alimentador, é ramal), [(lat, lon)])."""
     e = (1 << ZMAX) * EXT; t = collections.defaultdict(lambda: collections.defaultdict(list))
     for al, P in vaos:
         for k, L in linhas_por_tile([(x * e, y * e) for x, y in (merc(*q) for q in P)], ZMAX).items(): t[(ZMAX, *k)][al].extend(L)
-    return fecha(arq, {"bt": {k: [(None, {"a": a}, geom(L), 2) for a, L in v.items()] for k, v in t.items()}}, zmin=ZMAX)
+    return fecha(arq, {"bt": {k: [(None, {"a": a, **({"r": 1} if ramal else {})}, geom(L), 2) for (a, ramal), L in v.items()] for k, v in t.items()}}, zmin=ZMAX)

@@ -1,836 +1,884 @@
 {
-"AXIXA DO TOCANTINS": [
-"Axixá do Tocantins",
-"Augustinópolis",
-"Norte",
-"1702901"
-],
-"WANDERLANDIA": [
-"Wanderlândia",
-"Araguaína",
-"Norte",
-"1722081"
-],
-"LAGOA DA CONFUSAO": [
-"Lagoa da Confusão",
-"Paraíso",
-"Centro",
-"1711902"
-],
-"PARANA": [
-"Paranã",
-"Gurupi",
-"Sul",
-"1716208"
-],
-"ALMAS": [
-"Almas",
-"Dianópolis",
-"Sul",
-"1700400"
-],
-"PINDORAMA DO TOCANTINS": [
-"Pindorama do Tocantins",
-"Porto Nacional",
-"Centro",
-"1717008"
-],
-"PONTE ALTA DO TOCANTINS": [
-"Ponte Alta do Tocantins",
-"Porto Nacional",
-"Centro",
-"1717909"
-],
-"LAGOA DO TOCANTINS": [
-"Lagoa do Tocantins",
-"Palmas",
-"Centro",
-"1711951"
-],
-"NOVO ACORDO": [
-"Novo Acordo",
-"Palmas",
-"Centro",
-"1715101"
-],
-"RIO SONO": [
-"Rio Sono",
-"Palmas",
-"Centro",
-"1718758"
-],
-"BOM JESUS DO TOCANTINS": [
-"Bom Jesus do Tocantins",
-"Guaraí",
-"Norte",
-"1703305"
-],
-"CENTENARIO": [
-"Centenário",
-"Guaraí",
-"Norte",
-"1704105"
-],
-"SANTA MARIA DO TOCANTINS": [
-"Santa Maria do Tocantins",
-"Guaraí",
-"Norte",
-"1718881"
-],
-"ITACAJA": [
-"Itacajá",
-"Guaraí",
-"Norte",
-"1710508"
-],
-"FILADELFIA": [
-"Filadélfia",
-"Araguaína",
-"Norte",
-"1707702"
-],
-"DARCINOPOLIS": [
-"Darcinópolis",
-"Araguaína",
-"Norte",
-"1706506"
-],
-"PALMEIRAS DO TOCANTINS": [
-"Palmeiras do Tocantins",
-"Augustinópolis",
-"Norte",
-"1713809"
-],
-"AGUIARNOPOLIS": [
-"Aguiarnópolis",
-"Augustinópolis",
-"Norte",
-"1700301"
-],
-"NAZARE": [
-"Nazaré",
-"Augustinópolis",
-"Norte",
-"1714302"
-],
-"TOCANTINOPOLIS": [
-"Tocantinópolis",
-"Augustinópolis",
-"Norte",
-"1721208"
-],
-"MAURILANDIA DO TOCANTINS": [
-"Maurilândia do Tocantins",
-"Augustinópolis",
-"Norte",
-"1712801"
-],
-"ITAGUATINS": [
-"Itaguatins",
-"Augustinópolis",
-"Norte",
-"1710706"
-],
-"SAO MIGUEL DO TOCANTINS": [
-"São Miguel do Tocantins",
-"Augustinópolis",
-"Norte",
-"1720200"
-],
-"TALISMA": [
-"Talismã",
-"Gurupi",
-"Sul",
-"1720978"
-],
-"ALVORADA": [
-"Alvorada",
-"Gurupi",
-"Sul",
-"1700707"
-],
-"CARIRI DO TOCANTINS": [
-"Cariri do Tocantins",
-"Gurupi",
-"Sul",
-"1703867"
-],
-"GURUPI": [
-"Gurupi",
-"Gurupi",
-"Sul",
-"1709500"
-],
-"ALIANCA DO TOCANTINS": [
-"Aliança do Tocantins",
-"Gurupi",
-"Sul",
-"1700350"
-],
-"CRIXAS DO TOCANTINS": [
-"Crixás do Tocantins",
-"Gurupi",
-"Sul",
-"1706258"
-],
-"DUERE": [
-"Dueré",
-"Gurupi",
-"Sul",
-"1707306"
-],
-"SANTA RITA DO TOCANTINS": [
-"Santa Rita do Tocantins",
-"Porto Nacional",
-"Centro",
-"1718899"
-],
-"CRISTALANDIA": [
-"Cristalândia",
-"Paraíso",
-"Centro",
-"1706100"
-],
-"NOVA ROSALANDIA": [
-"Nova Rosalândia",
-"Paraíso",
-"Centro",
-"1715002"
-],
-"PARAISO DO TOCANTINS": [
-"Paraíso do Tocantins",
-"Paraíso",
-"Centro",
-"1716109"
-],
-"CHAPADA DE AREIA": [
-"Chapada de Areia",
-"Paraíso",
-"Centro",
-"1704600"
-],
-"PIUM": [
-"Pium",
-"Paraíso",
-"Centro",
-"1717503"
-],
-"ABREULANDIA": [
-"Abreulândia",
-"Paraíso",
-"Centro",
-"1700251"
-],
-"GOIANORTE": [
-"Goianorte",
-"Guaraí",
-"Norte",
-"1708304"
-],
-"COUTO MAGALHAES": [
-"Couto Magalhães",
-"Guaraí",
-"Norte",
-"1706001"
-],
-"PEQUIZEIRO": [
-"Pequizeiro",
-"Guaraí",
-"Norte",
-"1716653"
-],
-"JUARINA": [
-"Juarina",
-"Guaraí",
-"Norte",
-"1711803"
-],
-"BERNARDO SAYAO": [
-"Bernardo Sayão",
-"Guaraí",
-"Norte",
-"1703206"
-],
-"ARAPOEMA": [
-"Arapoema",
-"Araguaína",
-"Norte",
-"1702307"
-],
-"PAU D'ARCO": [
-"Pau D'Arco",
-"Araguaína",
-"Norte",
-"1716307"
-],
-"ARAGUAINA": [
-"Araguaína",
-"Araguaína",
-"Norte",
-"1702109"
-],
-"SANTA FE DO ARAGUAIA": [
-"Santa Fé do Araguaia",
-"Araguaína",
-"Norte",
-"1718865"
-],
-"ARAGUACU": [
-"Araguaçu",
-"Gurupi",
-"Sul",
-"1702000"
-],
-"SANDOLANDIA": [
-"Sandolândia",
-"Gurupi",
-"Sul",
-"1718840"
-],
-"CASEARA": [
-"Caseara",
-"Paraíso",
-"Centro",
-"1703909"
-],
-"ARAGUACEMA": [
-"Araguacema",
-"Paraíso",
-"Centro",
-"1701903"
-],
-"BANDEIRANTES DO TOCANTINS": [
-"Bandeirantes do Tocantins",
-"Araguaína",
-"Norte",
-"1703057"
-],
-"PALMEIRANTE": [
-"Palmeirante",
-"Araguaína",
-"Norte",
-"1715705"
-],
-"NOVA OLINDA": [
-"Nova Olinda",
-"Araguaína",
-"Norte",
-"1714880"
-],
-"PALMEIROPOLIS": [
-"Palmeirópolis",
-"Gurupi",
-"Sul",
-"1715754"
-],
-"SAO SALVADOR DO TOCANTINS": [
-"São Salvador do Tocantins",
-"Gurupi",
-"Sul",
-"1720259"
-],
-"PEIXE": [
-"Peixe",
-"Gurupi",
-"Sul",
-"1716604"
-],
-"SANTA ROSA DO TOCANTINS": [
-"Santa Rosa do Tocantins",
-"Porto Nacional",
-"Centro",
-"1718907"
-],
-"IPUEIRAS": [
-"Ipueiras",
-"Porto Nacional",
-"Centro",
-"1709807"
-],
-"PORTO NACIONAL": [
-"Porto Nacional",
-"Porto Nacional",
-"Centro",
-"1718204"
-],
-"PALMAS": [
-"Palmas",
-"Palmas",
-"Centro",
-"1721000"
-],
-"LAJEADO": [
-"Lajeado",
-"Palmas",
-"Centro",
-"1712009"
-],
-"TOCANTINIA": [
-"Tocantínia",
-"Palmas",
-"Centro",
-"1721109"
-],
-"RIO DOS BOIS": [
-"Rio dos Bois",
-"Paraíso",
-"Centro",
-"1718709"
-],
-"PEDRO AFONSO": [
-"Pedro Afonso",
-"Guaraí",
-"Norte",
-"1716505"
-],
-"TUPIRAMA": [
-"Tupirama",
-"Guaraí",
-"Norte",
-"1721257"
-],
-"GUARAI": [
-"Guaraí",
-"Guaraí",
-"Norte",
-"1709302"
-],
-"PRESIDENTE KENNEDY": [
-"Presidente Kennedy",
-"Guaraí",
-"Norte",
-"1718402"
-],
-"TUPIRATINS": [
-"Tupiratins",
-"Guaraí",
-"Norte",
-"1721307"
-],
-"BRASILANDIA DO TOCANTINS": [
-"Brasilândia do Tocantins",
-"Guaraí",
-"Norte",
-"1703602"
-],
-"JAU DO TOCANTINS": [
-"Jaú do Tocantins",
-"Gurupi",
-"Sul",
-"1711506"
-],
-"SUCUPIRA": [
-"Sucupira",
-"Gurupi",
-"Sul",
-"1720853"
-],
-"BREJINHO DE NAZARE": [
-"Brejinho de Nazaré",
-"Porto Nacional",
-"Centro",
-"1703701"
-],
-"BARROLANDIA": [
-"Barrolândia",
-"Paraíso",
-"Centro",
-"1703107"
-],
-"MIRACEMA DO TOCANTINS": [
-"Miracema do Tocantins",
-"Paraíso",
-"Centro",
-"1713205"
-],
-"MIRANORTE": [
-"Miranorte",
-"Paraíso",
-"Centro",
-"1713304"
-],
-"TABOCAO": [
-"Tabocão",
-"Guaraí",
-"Norte",
-"1708254"
-],
-"ITAPORA DO TOCANTINS": [
-"Itaporã do Tocantins",
-"Guaraí",
-"Norte",
-"1711100"
-],
-"FATIMA": [
-"Fátima",
-"Porto Nacional",
-"Centro",
-"1707553"
-],
-"OLIVEIRA DE FATIMA": [
-"Oliveira de Fátima",
-"Porto Nacional",
-"Centro",
-"1715507"
-],
-"PUGMIL": [
-"Pugmil",
-"Paraíso",
-"Centro",
-"1718451"
-],
-"COLINAS DO TOCANTINS": [
-"Colinas do Tocantins",
-"Guaraí",
-"Norte",
-"1705508"
-],
-"APARECIDA DO RIO NEGRO": [
-"Aparecida do Rio Negro",
-"Palmas",
-"Centro",
-"1701101"
-],
-"ITAPIRATINS": [
-"Itapiratins",
-"Guaraí",
-"Norte",
-"1710904"
-],
-"SANTA TEREZA DO TOCANTINS": [
-"Santa Tereza do Tocantins",
-"Palmas",
-"Centro",
-"1719004"
-],
-"CARMOLANDIA": [
-"Carmolândia",
-"Araguaína",
-"Norte",
-"1703883"
-],
-"PIRAQUE": [
-"Piraquê",
-"Araguaína",
-"Norte",
-"1717206"
-],
-"ARAGUANA": [
-"Araguanã",
-"Araguaína",
-"Norte",
-"1702158"
-],
-"RIACHINHO": [
-"Riachinho",
-"Augustinópolis",
-"Norte",
-"1718550"
-],
-"XAMBIOA": [
-"Xambioá",
-"Araguaína",
-"Norte",
-"1722107"
-],
-"ANANAS": [
-"Ananás",
-"Augustinópolis",
-"Norte",
-"1701002"
-],
-"ARAGUATINS": [
-"Araguatins",
-"Augustinópolis",
-"Norte",
-"1702208"
-],
-"SAO SEBASTIAO DO TOCANTINS": [
-"São Sebastião do Tocantins",
-"Augustinópolis",
-"Norte",
-"1720309"
-],
-"MURICILANDIA": [
-"Muricilândia",
-"Araguaína",
-"Norte",
-"1713957"
-],
-"ARAGOMINAS": [
-"Aragominas",
-"Araguaína",
-"Norte",
-"1701309"
-],
-"ESPERANTINA": [
-"Esperantina",
-"Augustinópolis",
-"Norte",
-"1707405"
-],
-"ANGICO": [
-"Angico",
-"Augustinópolis",
-"Norte",
-"1701051"
-],
-"LUZINOPOLIS": [
-"Luzinópolis",
-"Augustinópolis",
-"Norte",
-"1712454"
-],
-"CACHOEIRINHA": [
-"Cachoeirinha",
-"Augustinópolis",
-"Norte",
-"1703826"
-],
-"SAO BENTO DO TOCANTINS": [
-"São Bento do Tocantins",
-"Augustinópolis",
-"Norte",
-"1720101"
-],
-"AUGUSTINOPOLIS": [
-"Augustinópolis",
-"Augustinópolis",
-"Norte",
-"1702554"
-],
-"SAMPAIO": [
-"Sampaio",
-"Augustinópolis",
-"Norte",
-"1718808"
-],
-"CARRASCO BONITO": [
-"Carrasco Bonito",
-"Augustinópolis",
-"Norte",
-"1703891"
-],
-"SITIO NOVO DO TOCANTINS": [
-"Sítio Novo do Tocantins",
-"Augustinópolis",
-"Norte",
-"1720804"
-],
-"PRAIA NORTE": [
-"Praia Norte",
-"Augustinópolis",
-"Norte",
-"1718303"
-],
-"CAMPOS LINDOS": [
-"Campos Lindos",
-"Araguaína",
-"Norte",
-"1703842"
-],
-"TAGUATINGA": [
-"Taguatinga",
-"Dianópolis",
-"Sul",
-"1720903"
-],
-"SAO FELIX DO TOCANTINS": [
-"São Félix do Tocantins",
-"Palmas",
-"Centro",
-"1720150"
-],
-"LIZARDA": [
-"Lizarda",
-"Palmas",
-"Centro",
-"1712405"
-],
-"TAIPAS DO TOCANTINS": [
-"Taipas do Tocantins",
-"Dianópolis",
-"Sul",
-"1720937"
-],
-"RECURSOLANDIA": [
-"Recursolândia",
-"Guaraí",
-"Norte",
-"1718501"
-],
-"LAVANDEIRA": [
-"Lavandeira",
-"Dianópolis",
-"Sul",
-"1712157"
-],
-"AURORA DO TOCANTINS": [
-"Aurora do Tocantins",
-"Dianópolis",
-"Sul",
-"1702703"
-],
-"COMBINADO": [
-"Combinado",
-"Dianópolis",
-"Sul",
-"1705557"
-],
-"COLMEIA": [
-"Colméia",
-"Guaraí",
-"Norte",
-"1716703"
-],
-"GOIATINS": [
-"Goiatins",
-"Araguaína",
-"Norte",
-"1709005"
-],
-"BARRA DO OURO": [
-"Barra do Ouro",
-"Araguaína",
-"Norte",
-"1703073"
-],
-"SILVANOPOLIS": [
-"Silvanópolis",
-"Porto Nacional",
-"Centro",
-"1720655"
-],
-"PORTO ALEGRE DO TOCANTINS": [
-"Porto Alegre do Tocantins",
-"Dianópolis",
-"Sul",
-"1718006"
-],
-"NOVO ALEGRE": [
-"Novo Alegre",
-"Dianópolis",
-"Sul",
-"1715150"
-],
-"CONCEICAO DO TOCANTINS": [
-"Conceição do Tocantins",
-"Dianópolis",
-"Sul",
-"1705607"
-],
-"NATIVIDADE": [
-"Natividade",
-"Dianópolis",
-"Sul",
-"1714203"
-],
-"DIANOPOLIS": [
-"Dianópolis",
-"Dianópolis",
-"Sul",
-"1707009"
-],
-"ARRAIAS": [
-"Arraias",
-"Dianópolis",
-"Sul",
-"1702406"
-],
-"NOVO JARDIM": [
-"Novo Jardim",
-"Dianópolis",
-"Sul",
-"1715259"
-],
-"PONTE ALTA DO BOM JESUS": [
-"Ponte Alta do Bom Jesus",
-"Dianópolis",
-"Sul",
-"1717800"
-],
-"CHAPADA DA NATIVIDADE": [
-"Chapada da Natividade",
-"Dianópolis",
-"Sul",
-"1705102"
-],
-"FIGUEIROPOLIS": [
-"Figueirópolis",
-"Gurupi",
-"Sul",
-"1707652"
-],
-"MATEIROS": [
-"Mateiros",
-"Porto Nacional",
-"Centro",
-"1712702"
-],
-"RIO DA CONCEICAO": [
-"Rio da Conceição",
-"Dianópolis",
-"Sul",
-"1718659"
-],
-"BURITI DO TOCANTINS": [
-"Buriti do Tocantins",
-"Augustinópolis",
-"Norte",
-"1703800"
-],
-"BABACULANDIA": [
-"Babaçulândia",
-"Araguaína",
-"Norte",
-"1703008"
-],
-"SAO VALERIO": [
-"São Valério",
-"Gurupi",
-"Sul",
-"1720499"
-],
-"FORMOSO DO ARAGUAIA": [
-"Formoso do Araguaia",
-"Gurupi",
-"Sul",
-"1708205"
-],
-"MONTE SANTO DO TOCANTINS": [
-"Monte Santo do Tocantins",
-"Paraíso",
-"Centro",
-"1713700"
-],
-"MARIANOPOLIS DO TOCANTINS": [
-"Marianópolis do Tocantins",
-"Paraíso",
-"Centro",
-"1712504"
-],
-"DIVINOPOLIS DO TOCANTINS": [
-"Divinópolis do Tocantins",
-"Paraíso",
-"Centro",
-"1707108"
-],
-"MONTE DO CARMO": [
-"Monte do Carmo",
-"Porto Nacional",
-"Centro",
-"1713601"
-],
-"DOIS IRMAOS DO TOCANTINS": [
-"Dois Irmãos do Tocantins",
-"Paraíso",
-"Centro",
-"1707207"
-],
-"SANTA TEREZINHA DO TOCANTINS": [
-"Santa Terezinha do Tocantins",
-"Augustinópolis",
-"Norte",
-"1720002"
-]
+ "AXIXA DO TOCANTINS": [
+  "Axixá do Tocantins",
+  "Augustinópolis",
+  "Norte",
+  "1702901"
+ ],
+ "WANDERLANDIA": [
+  "Wanderlândia",
+  "Araguaína",
+  "Norte",
+  "1722081"
+ ],
+ "LAGOA DA CONFUSAO": [
+  "Lagoa da Confusão",
+  "Paraíso",
+  "Centro",
+  "1711902"
+ ],
+ "PARANA": [
+  "Paranã",
+  "Gurupi",
+  "Sul",
+  "1716208"
+ ],
+ "ALMAS": [
+  "Almas",
+  "Dianópolis",
+  "Sul",
+  "1700400"
+ ],
+ "PINDORAMA DO TOCANTINS": [
+  "Pindorama do Tocantins",
+  "Porto Nacional",
+  "Centro",
+  "1717008"
+ ],
+ "PONTE ALTA DO TOCANTINS": [
+  "Ponte Alta do Tocantins",
+  "Porto Nacional",
+  "Centro",
+  "1717909"
+ ],
+ "LAGOA DO TOCANTINS": [
+  "Lagoa do Tocantins",
+  "Palmas",
+  "Centro",
+  "1711951"
+ ],
+ "NOVO ACORDO": [
+  "Novo Acordo",
+  "Palmas",
+  "Centro",
+  "1715101"
+ ],
+ "RIO SONO": [
+  "Rio Sono",
+  "Palmas",
+  "Centro",
+  "1718758"
+ ],
+ "BOM JESUS DO TOCANTINS": [
+  "Bom Jesus do Tocantins",
+  "Guaraí",
+  "Norte",
+  "1703305"
+ ],
+ "CENTENARIO": [
+  "Centenário",
+  "Guaraí",
+  "Norte",
+  "1704105"
+ ],
+ "SANTA MARIA DO TOCANTINS": [
+  "Santa Maria do Tocantins",
+  "Guaraí",
+  "Norte",
+  "1718881"
+ ],
+ "ITACAJA": [
+  "Itacajá",
+  "Guaraí",
+  "Norte",
+  "1710508"
+ ],
+ "FILADELFIA": [
+  "Filadélfia",
+  "Araguaína",
+  "Norte",
+  "1707702"
+ ],
+ "DARCINOPOLIS": [
+  "Darcinópolis",
+  "Araguaína",
+  "Norte",
+  "1706506"
+ ],
+ "PALMEIRAS DO TOCANTINS": [
+  "Palmeiras do Tocantins",
+  "Augustinópolis",
+  "Norte",
+  "1713809"
+ ],
+ "AGUIARNOPOLIS": [
+  "Aguiarnópolis",
+  "Augustinópolis",
+  "Norte",
+  "1700301"
+ ],
+ "NAZARE": [
+  "Nazaré",
+  "Augustinópolis",
+  "Norte",
+  "1714302"
+ ],
+ "TOCANTINOPOLIS": [
+  "Tocantinópolis",
+  "Augustinópolis",
+  "Norte",
+  "1721208"
+ ],
+ "MAURILANDIA DO TOCANTINS": [
+  "Maurilândia do Tocantins",
+  "Augustinópolis",
+  "Norte",
+  "1712801"
+ ],
+ "ITAGUATINS": [
+  "Itaguatins",
+  "Augustinópolis",
+  "Norte",
+  "1710706"
+ ],
+ "SAO MIGUEL DO TOCANTINS": [
+  "São Miguel do Tocantins",
+  "Augustinópolis",
+  "Norte",
+  "1720200"
+ ],
+ "TALISMA": [
+  "Talismã",
+  "Gurupi",
+  "Sul",
+  "1720978"
+ ],
+ "ALVORADA": [
+  "Alvorada",
+  "Gurupi",
+  "Sul",
+  "1700707"
+ ],
+ "CARIRI DO TOCANTINS": [
+  "Cariri do Tocantins",
+  "Gurupi",
+  "Sul",
+  "1703867"
+ ],
+ "GURUPI": [
+  "Gurupi",
+  "Gurupi",
+  "Sul",
+  "1709500"
+ ],
+ "ALIANCA DO TOCANTINS": [
+  "Aliança do Tocantins",
+  "Gurupi",
+  "Sul",
+  "1700350"
+ ],
+ "CRIXAS DO TOCANTINS": [
+  "Crixás do Tocantins",
+  "Gurupi",
+  "Sul",
+  "1706258"
+ ],
+ "DUERE": [
+  "Dueré",
+  "Gurupi",
+  "Sul",
+  "1707306"
+ ],
+ "SANTA RITA DO TOCANTINS": [
+  "Santa Rita do Tocantins",
+  "Porto Nacional",
+  "Centro",
+  "1718899"
+ ],
+ "CRISTALANDIA": [
+  "Cristalândia",
+  "Paraíso",
+  "Centro",
+  "1706100"
+ ],
+ "NOVA ROSALANDIA": [
+  "Nova Rosalândia",
+  "Paraíso",
+  "Centro",
+  "1715002"
+ ],
+ "PARAISO DO TOCANTINS": [
+  "Paraíso do Tocantins",
+  "Paraíso",
+  "Centro",
+  "1716109"
+ ],
+ "CHAPADA DE AREIA": [
+  "Chapada de Areia",
+  "Paraíso",
+  "Centro",
+  "1704600"
+ ],
+ "PIUM": [
+  "Pium",
+  "Paraíso",
+  "Centro",
+  "1717503"
+ ],
+ "ABREULANDIA": [
+  "Abreulândia",
+  "Paraíso",
+  "Centro",
+  "1700251"
+ ],
+ "GOIANORTE": [
+  "Goianorte",
+  "Guaraí",
+  "Norte",
+  "1708304"
+ ],
+ "COUTO MAGALHAES": [
+  "Couto Magalhães",
+  "Guaraí",
+  "Norte",
+  "1706001"
+ ],
+ "PEQUIZEIRO": [
+  "Pequizeiro",
+  "Guaraí",
+  "Norte",
+  "1716653"
+ ],
+ "JUARINA": [
+  "Juarina",
+  "Guaraí",
+  "Norte",
+  "1711803"
+ ],
+ "BERNARDO SAYAO": [
+  "Bernardo Sayão",
+  "Guaraí",
+  "Norte",
+  "1703206"
+ ],
+ "ARAPOEMA": [
+  "Arapoema",
+  "Araguaína",
+  "Norte",
+  "1702307"
+ ],
+ "PAU D'ARCO": [
+  "Pau D'Arco",
+  "Araguaína",
+  "Norte",
+  "1716307"
+ ],
+ "ARAGUAINA": [
+  "Araguaína",
+  "Araguaína",
+  "Norte",
+  "1702109"
+ ],
+ "SANTA FE DO ARAGUAIA": [
+  "Santa Fé do Araguaia",
+  "Araguaína",
+  "Norte",
+  "1718865"
+ ],
+ "ARAGUACU": [
+  "Araguaçu",
+  "Gurupi",
+  "Sul",
+  "1702000"
+ ],
+ "SANDOLANDIA": [
+  "Sandolândia",
+  "Gurupi",
+  "Sul",
+  "1718840"
+ ],
+ "CASEARA": [
+  "Caseara",
+  "Paraíso",
+  "Centro",
+  "1703909"
+ ],
+ "ARAGUACEMA": [
+  "Araguacema",
+  "Paraíso",
+  "Centro",
+  "1701903"
+ ],
+ "BANDEIRANTES DO TOCANTINS": [
+  "Bandeirantes do Tocantins",
+  "Araguaína",
+  "Norte",
+  "1703057"
+ ],
+ "PALMEIRANTE": [
+  "Palmeirante",
+  "Araguaína",
+  "Norte",
+  "1715705"
+ ],
+ "NOVA OLINDA": [
+  "Nova Olinda",
+  "Araguaína",
+  "Norte",
+  "1714880"
+ ],
+ "PALMEIROPOLIS": [
+  "Palmeirópolis",
+  "Gurupi",
+  "Sul",
+  "1715754"
+ ],
+ "SAO SALVADOR DO TOCANTINS": [
+  "São Salvador do Tocantins",
+  "Gurupi",
+  "Sul",
+  "1720259"
+ ],
+ "PEIXE": [
+  "Peixe",
+  "Gurupi",
+  "Sul",
+  "1716604"
+ ],
+ "SANTA ROSA DO TOCANTINS": [
+  "Santa Rosa do Tocantins",
+  "Porto Nacional",
+  "Centro",
+  "1718907"
+ ],
+ "IPUEIRAS": [
+  "Ipueiras",
+  "Porto Nacional",
+  "Centro",
+  "1709807"
+ ],
+ "PORTO NACIONAL": [
+  "Porto Nacional",
+  "Porto Nacional",
+  "Centro",
+  "1718204"
+ ],
+ "PALMAS": [
+  "Palmas",
+  "Palmas",
+  "Centro",
+  "1721000"
+ ],
+ "LAJEADO": [
+  "Lajeado",
+  "Palmas",
+  "Centro",
+  "1712009"
+ ],
+ "TOCANTINIA": [
+  "Tocantínia",
+  "Palmas",
+  "Centro",
+  "1721109"
+ ],
+ "RIO DOS BOIS": [
+  "Rio dos Bois",
+  "Paraíso",
+  "Centro",
+  "1718709"
+ ],
+ "PEDRO AFONSO": [
+  "Pedro Afonso",
+  "Guaraí",
+  "Norte",
+  "1716505"
+ ],
+ "TUPIRAMA": [
+  "Tupirama",
+  "Guaraí",
+  "Norte",
+  "1721257"
+ ],
+ "GUARAI": [
+  "Guaraí",
+  "Guaraí",
+  "Norte",
+  "1709302"
+ ],
+ "PRESIDENTE KENNEDY": [
+  "Presidente Kennedy",
+  "Guaraí",
+  "Norte",
+  "1718402"
+ ],
+ "TUPIRATINS": [
+  "Tupiratins",
+  "Guaraí",
+  "Norte",
+  "1721307"
+ ],
+ "BRASILANDIA DO TOCANTINS": [
+  "Brasilândia do Tocantins",
+  "Guaraí",
+  "Norte",
+  "1703602"
+ ],
+ "JAU DO TOCANTINS": [
+  "Jaú do Tocantins",
+  "Gurupi",
+  "Sul",
+  "1711506"
+ ],
+ "SUCUPIRA": [
+  "Sucupira",
+  "Gurupi",
+  "Sul",
+  "1720853"
+ ],
+ "BREJINHO DE NAZARE": [
+  "Brejinho de Nazaré",
+  "Porto Nacional",
+  "Centro",
+  "1703701"
+ ],
+ "BARROLANDIA": [
+  "Barrolândia",
+  "Paraíso",
+  "Centro",
+  "1703107"
+ ],
+ "MIRACEMA DO TOCANTINS": [
+  "Miracema do Tocantins",
+  "Paraíso",
+  "Centro",
+  "1713205"
+ ],
+ "MIRANORTE": [
+  "Miranorte",
+  "Paraíso",
+  "Centro",
+  "1713304"
+ ],
+ "TABOCAO": [
+  "Tabocão",
+  "Guaraí",
+  "Norte",
+  "1708254"
+ ],
+ "ITAPORA DO TOCANTINS": [
+  "Itaporã do Tocantins",
+  "Guaraí",
+  "Norte",
+  "1711100"
+ ],
+ "FATIMA": [
+  "Fátima",
+  "Porto Nacional",
+  "Centro",
+  "1707553"
+ ],
+ "OLIVEIRA DE FATIMA": [
+  "Oliveira de Fátima",
+  "Porto Nacional",
+  "Centro",
+  "1715507"
+ ],
+ "PUGMIL": [
+  "Pugmil",
+  "Paraíso",
+  "Centro",
+  "1718451"
+ ],
+ "COLINAS DO TOCANTINS": [
+  "Colinas do Tocantins",
+  "Guaraí",
+  "Norte",
+  "1705508"
+ ],
+ "APARECIDA DO RIO NEGRO": [
+  "Aparecida do Rio Negro",
+  "Palmas",
+  "Centro",
+  "1701101"
+ ],
+ "ITAPIRATINS": [
+  "Itapiratins",
+  "Guaraí",
+  "Norte",
+  "1710904"
+ ],
+ "SANTA TEREZA DO TOCANTINS": [
+  "Santa Tereza do Tocantins",
+  "Palmas",
+  "Centro",
+  "1719004"
+ ],
+ "CARMOLANDIA": [
+  "Carmolândia",
+  "Araguaína",
+  "Norte",
+  "1703883"
+ ],
+ "PIRAQUE": [
+  "Piraquê",
+  "Araguaína",
+  "Norte",
+  "1717206"
+ ],
+ "ARAGUANA": [
+  "Araguanã",
+  "Araguaína",
+  "Norte",
+  "1702158"
+ ],
+ "RIACHINHO": [
+  "Riachinho",
+  "Augustinópolis",
+  "Norte",
+  "1718550"
+ ],
+ "XAMBIOA": [
+  "Xambioá",
+  "Araguaína",
+  "Norte",
+  "1722107"
+ ],
+ "ANANAS": [
+  "Ananás",
+  "Augustinópolis",
+  "Norte",
+  "1701002"
+ ],
+ "ARAGUATINS": [
+  "Araguatins",
+  "Augustinópolis",
+  "Norte",
+  "1702208"
+ ],
+ "SAO SEBASTIAO DO TOCANTINS": [
+  "São Sebastião do Tocantins",
+  "Augustinópolis",
+  "Norte",
+  "1720309"
+ ],
+ "MURICILANDIA": [
+  "Muricilândia",
+  "Araguaína",
+  "Norte",
+  "1713957"
+ ],
+ "ARAGOMINAS": [
+  "Aragominas",
+  "Araguaína",
+  "Norte",
+  "1701309"
+ ],
+ "ESPERANTINA": [
+  "Esperantina",
+  "Augustinópolis",
+  "Norte",
+  "1707405"
+ ],
+ "ANGICO": [
+  "Angico",
+  "Augustinópolis",
+  "Norte",
+  "1701051"
+ ],
+ "LUZINOPOLIS": [
+  "Luzinópolis",
+  "Augustinópolis",
+  "Norte",
+  "1712454"
+ ],
+ "CACHOEIRINHA": [
+  "Cachoeirinha",
+  "Augustinópolis",
+  "Norte",
+  "1703826"
+ ],
+ "SAO BENTO DO TOCANTINS": [
+  "São Bento do Tocantins",
+  "Augustinópolis",
+  "Norte",
+  "1720101"
+ ],
+ "AUGUSTINOPOLIS": [
+  "Augustinópolis",
+  "Augustinópolis",
+  "Norte",
+  "1702554"
+ ],
+ "SAMPAIO": [
+  "Sampaio",
+  "Augustinópolis",
+  "Norte",
+  "1718808"
+ ],
+ "CARRASCO BONITO": [
+  "Carrasco Bonito",
+  "Augustinópolis",
+  "Norte",
+  "1703891"
+ ],
+ "SITIO NOVO DO TOCANTINS": [
+  "Sítio Novo do Tocantins",
+  "Augustinópolis",
+  "Norte",
+  "1720804"
+ ],
+ "PRAIA NORTE": [
+  "Praia Norte",
+  "Augustinópolis",
+  "Norte",
+  "1718303"
+ ],
+ "CAMPOS LINDOS": [
+  "Campos Lindos",
+  "Araguaína",
+  "Norte",
+  "1703842"
+ ],
+ "TAGUATINGA": [
+  "Taguatinga",
+  "Dianópolis",
+  "Sul",
+  "1720903"
+ ],
+ "SAO FELIX DO TOCANTINS": [
+  "São Félix do Tocantins",
+  "Palmas",
+  "Centro",
+  "1720150"
+ ],
+ "LIZARDA": [
+  "Lizarda",
+  "Palmas",
+  "Centro",
+  "1712405"
+ ],
+ "TAIPAS DO TOCANTINS": [
+  "Taipas do Tocantins",
+  "Dianópolis",
+  "Sul",
+  "1720937"
+ ],
+ "RECURSOLANDIA": [
+  "Recursolândia",
+  "Guaraí",
+  "Norte",
+  "1718501"
+ ],
+ "LAVANDEIRA": [
+  "Lavandeira",
+  "Dianópolis",
+  "Sul",
+  "1712157"
+ ],
+ "AURORA DO TOCANTINS": [
+  "Aurora do Tocantins",
+  "Dianópolis",
+  "Sul",
+  "1702703"
+ ],
+ "COMBINADO": [
+  "Combinado",
+  "Dianópolis",
+  "Sul",
+  "1705557"
+ ],
+ "COLMEIA": [
+  "Colméia",
+  "Guaraí",
+  "Norte",
+  "1716703"
+ ],
+ "GOIATINS": [
+  "Goiatins",
+  "Araguaína",
+  "Norte",
+  "1709005"
+ ],
+ "BARRA DO OURO": [
+  "Barra do Ouro",
+  "Araguaína",
+  "Norte",
+  "1703073"
+ ],
+ "SILVANOPOLIS": [
+  "Silvanópolis",
+  "Porto Nacional",
+  "Centro",
+  "1720655"
+ ],
+ "PORTO ALEGRE DO TOCANTINS": [
+  "Porto Alegre do Tocantins",
+  "Dianópolis",
+  "Sul",
+  "1718006"
+ ],
+ "NOVO ALEGRE": [
+  "Novo Alegre",
+  "Dianópolis",
+  "Sul",
+  "1715150"
+ ],
+ "CONCEICAO DO TOCANTINS": [
+  "Conceição do Tocantins",
+  "Dianópolis",
+  "Sul",
+  "1705607"
+ ],
+ "NATIVIDADE": [
+  "Natividade",
+  "Dianópolis",
+  "Sul",
+  "1714203"
+ ],
+ "DIANOPOLIS": [
+  "Dianópolis",
+  "Dianópolis",
+  "Sul",
+  "1707009"
+ ],
+ "ARRAIAS": [
+  "Arraias",
+  "Dianópolis",
+  "Sul",
+  "1702406"
+ ],
+ "NOVO JARDIM": [
+  "Novo Jardim",
+  "Dianópolis",
+  "Sul",
+  "1715259"
+ ],
+ "PONTE ALTA DO BOM JESUS": [
+  "Ponte Alta do Bom Jesus",
+  "Dianópolis",
+  "Sul",
+  "1717800"
+ ],
+ "CHAPADA DA NATIVIDADE": [
+  "Chapada da Natividade",
+  "Dianópolis",
+  "Sul",
+  "1705102"
+ ],
+ "FIGUEIROPOLIS": [
+  "Figueirópolis",
+  "Gurupi",
+  "Sul",
+  "1707652"
+ ],
+ "MATEIROS": [
+  "Mateiros",
+  "Porto Nacional",
+  "Centro",
+  "1712702"
+ ],
+ "RIO DA CONCEICAO": [
+  "Rio da Conceição",
+  "Dianópolis",
+  "Sul",
+  "1718659"
+ ],
+ "BURITI DO TOCANTINS": [
+  "Buriti do Tocantins",
+  "Augustinópolis",
+  "Norte",
+  "1703800"
+ ],
+ "BABACULANDIA": [
+  "Babaçulândia",
+  "Araguaína",
+  "Norte",
+  "1703008"
+ ],
+ "SAO VALERIO": [
+  "São Valério",
+  "Gurupi",
+  "Sul",
+  "1720499"
+ ],
+ "FORMOSO DO ARAGUAIA": [
+  "Formoso do Araguaia",
+  "Gurupi",
+  "Sul",
+  "1708205"
+ ],
+ "MONTE SANTO DO TOCANTINS": [
+  "Monte Santo do Tocantins",
+  "Paraíso",
+  "Centro",
+  "1713700"
+ ],
+ "MARIANOPOLIS DO TOCANTINS": [
+  "Marianópolis do Tocantins",
+  "Paraíso",
+  "Centro",
+  "1712504"
+ ],
+ "DIVINOPOLIS DO TOCANTINS": [
+  "Divinópolis do Tocantins",
+  "Paraíso",
+  "Centro",
+  "1707108"
+ ],
+ "MONTE DO CARMO": [
+  "Monte do Carmo",
+  "Porto Nacional",
+  "Centro",
+  "1713601"
+ ],
+ "DOIS IRMAOS DO TOCANTINS": [
+  "Dois Irmãos do Tocantins",
+  "Paraíso",
+  "Centro",
+  "1707207"
+ ],
+ "SANTA TEREZINHA DO TOCANTINS": [
+  "Santa Terezinha do Tocantins",
+  "Augustinópolis",
+  "Norte",
+  "1720002"
+ ],
+ "PAU DARCO": [
+  "Pau D'Arco",
+  "Araguaína",
+  "Norte",
+  "1716307"
+ ],
+ "FORTALEZA DO TABOCAO": [
+  "Tabocão",
+  "Guaraí",
+  "Norte",
+  "1708254"
+ ],
+ "SAO VALERIO DA NATIVIDADE": [
+  "São Valério",
+  "Gurupi",
+  "Sul",
+  "1720499"
+ ],
+ "BREJO GRANDE DO ARAGUAIA-PA": [
+  "Brejo Grande do Araguaia (PA)",
+  "",
+  "",
+  ""
+ ],
+ "SANTA TEREZINHA": [
+  "Santa Terezinha (MT)",
+  "",
+  "",
+  ""
+ ],
+ "SANTA TEREZINHA 2": [
+  "Santa Terezinha (MT)",
+  "",
+  "",
+  ""
+ ],
+ "CAMPOS BELOS - GO": [
+  "Campos Belos (GO)",
+  "",
+  "",
+  ""
+ ],
+ "CAMPOS BELOS": [
+  "Campos Belos (GO)",
+  "",
+  "",
+  ""
+ ]
 }

@@ -2,7 +2,7 @@
 Um ponto por ativo. De longe os pontos vizinhos se juntam e o número é a soma. As chaves dos números dizem o que cada um é:
 manutenção 3D25 = classe 3, DCMD, 2025; gerada 3V = classe 3, vencida; NAE 3n07 = classe 3, julho."""
 import collections, json, os, re
-import gis as G, mapa as M
+import gis as G, mapa as M, paineis as PA
 
 DEP = {"DCMD": "D", "DEOP": "O", "DMSL": "S"}; SIT = {"vencida": "V", "a fazer": "P", "no prazo": "E", "fora do prazo": "F"}
 
@@ -32,11 +32,21 @@ def agrupa(P, z, por_al, cel=46):
     return g.values()
 
 
-def camada_pontos(pts, de=5):
+def separa(P, z, raio=64):
+    """De longe: junta quem está a menos de 64 pixels do ponto com mais serviço, para um número nunca cair em cima do outro."""
+    e = (1 << z) * 512 / raio; casa, C = {}, []
+    for x, y, al, k, n in sorted(P, key=lambda p: (-p[4], p[0], p[1])):
+        a, b = int(x * e), int(y * e); o = min((c for i in (-1, 0, 1) for j in (-1, 0, 1) for c in casa.get((a + i, b + j), ())), key=lambda c: (c[0] - x) ** 2 + (c[1] - y) ** 2, default=None)
+        if o is None or (o[0] - x) ** 2 + (o[1] - y) ** 2 > 1 / e ** 2: o = [x, y, al, {}, n]; C.append(o); casa.setdefault((a, b), []).append(o)
+        for q, v in k.items(): o[3][q] = o[3].get(q, 0) + v
+    return C
+
+
+def camada_pontos(pts, de=5, peso=lambda k: sum(k.values())):
     """pts {(nó, alimentador): {chave: n}} em graus. Devolve a camada por alimentador e a geral (só de longe)."""
-    P = [(*M.merc(*q), al, k, sum(k.values())) for (q, al), k in pts.items()]; t, t0 = collections.defaultdict(list), collections.defaultdict(list)
+    P = [(*M.merc(*q), al, k, peso(k)) for (q, al), k in pts.items()]; t, t0 = collections.defaultdict(list), collections.defaultdict(list)
     for z in range(de, M.ZMAX + 1):
-        for alvo, por_al, L in ((t, True, agrupa(P, z, True) if z < M.ZMAX else ([x, y, al, k, n] for x, y, al, k, n in P)), (t0, False, agrupa(P, z, False) if z < 11 else ())):
+        for alvo, por_al, L in ((t, True, agrupa(P, z, True) if z < M.ZMAX else ([x, y, al, k, n] for x, y, al, k, n in P)), (t0, False, separa(P, z) if z < 11 else ())):
             for x, y, al, k, _ in L:
                 X, Y = x * (1 << z), y * (1 << z); zz = lambda n: M.vi(n << 1)
                 alvo[(z, int(X), int(Y))].append((None, {**({"a": al} if por_al else {}), **k}, b"\x09" + zz(int(X % 1 * M.EXT)) + zz(int(Y % 1 * M.EXT)), 1))
@@ -53,9 +63,9 @@ def pontas(R, o):
 
 def tudo(R, IN, ULTI, GE, MA, NA, QU, pasta, ano=None):
     os.makedirs(pasta + "/sv", exist_ok=True); S = collections.defaultdict(lambda: dict(pt=[], ins=[], ger=[], man=[], nae=[])); ip, res = {}, dict(ins={}, man=collections.Counter(), ger=collections.Counter(), nae=collections.Counter())
-    of = G.oficial(R); tm, tg, tn = ({} for _ in range(3)); d8 = lambda d: d.year * 10000 + d.month * 100 + d.day if d else 0; esq = []; ie = {}
+    rede = set(R.al); of = G.oficial(R); tm, tg, tn = ({} for _ in range(3)); d8 = lambda d: d.year * 10000 + d.month * 100 + d.day if d else 0; esq = []; ie = {}
     def pt(al, ativo, no, t):
-        k = (al, ativo, no); L = S[al]["pt"]
+        k = (al, ativo, no, t); L = S[al]["pt"]
         if k not in ip: ip[k] = len(L); L.append([of(ativo), *(ponto(R, no) if no is not None else (0, 0)), R.trechos[t]["classe"] if t is not None else 0, t + 1 if t is not None else 0])
         return ip[k]
     def tipo(x):
@@ -70,24 +80,24 @@ def tudo(R, IN, ULTI, GE, MA, NA, QU, pasta, ano=None):
         for al in als:
             v = [s for s in o["vaos"] if R.al[s] == al]; k = collections.Counter(); tr = collections.Counter()
             for s in v: k[R.classe[s]] += R.m[s]; tr[R.trecho[s] + 1] += R.m[s]
-            S[al]["ins"].append([o["os"], tipo(o["tipo"]), d8(o["dia"]), d8(o["criada"]), [round(k[c]) for c in (1, 2, 3)], of(o["ini"]), pontas(R, dict(vaos=v)) if v and o["insp"] else [], [t for t, _ in tr.most_common(40)], o["como"] if not v or o["como"] == "alimentador inteiro" else ""])
+            S[al]["ins"].append([o["os"], tipo(o["tipo"]), d8(o["dia"]), d8(o["criada"]), [round(k[c]) for c in (1, 2, 3)], of(o["ini"]), pontas(R, dict(vaos=v)) if v and o["insp"] else [], PA.vale(R, collections.Counter({t - 1: v for t, v in tr.items()})), o["como"] if not v or o["como"] == "alimentador inteiro" else ""])
     for o in GE:
         s = o["vao"]; al = R.al[s] if s is not None else o["al"]; no = o["no"]; t = R.trecho[s] if s is not None else None; c = R.classe[s] if s is not None else 0
-        S[al]["ger"].append([o["os"], tipo(o["tipo"]), SIT[o["sit"]], d8(o["dia"]), d8(o["lim"]), IN[o["insp"]]["os"], d8(IN[o["insp"]]["dia"]), pt(al, o["el"], no, t)]); res["ger"]["%d%s" % (c, SIT[o["sit"]])] += 1; soma(tg, no, al, "%d%s" % (c, SIT[o["sit"]]))
+        rd = al in rede; S[al]["ger"].append([o["os"], tipo(o["tipo"]), SIT[o["sit"]], d8(o["dia"]), d8(o["lim"]), IN[o["insp"]]["os"], d8(IN[o["insp"]]["dia"]), pt(al, o["el"], no, t)]); res["ger"]["%d%s" % (c, SIT[o["sit"]])] += rd; soma(tg, no, al, "%d%s" % (c, SIT[o["sit"]]))
     for num, tp, dep, dia, al0, s, no, el in MA:
         al = R.al[s] if s is not None else al0; t = R.trecho[s] if s is not None else None; c = R.classe[s] if s is not None else 0; ch = "%d%s%02d" % (c, DEP[dep], dia.year % 100)
-        S[al]["man"].append([num, tipo(tp), DEP[dep], d8(dia), pt(al, el, no, t)]); res["man"][ch] += 1; soma(tm, no, al, ch)
+        S[al]["man"].append([num, tipo(tp), DEP[dep], d8(dia), pt(al, el, no, t)]); res["man"][ch] += al in rede; soma(tm, no, al, ch)
     for o in NA:
         if o["bt"]: continue
         t = o["trecho"]; al = R.trechos[t]["al"] if t is not None else o["al"]; c = R.trechos[t]["classe"] if t is not None else 0; ch = "%dn%s" % (c, o["mes"][4:])
         S[al]["nae"].append([o["id"], int(o["ini"].strftime("%Y%m%d%H%M")), o["tipo"], servico(o["sub"]), o["cons"], o["chi"], o["dec"], o["fec"], o["dur"], pt(al, o["ativo"], o["no"], t), o["al"] if o["al"] != al else ""])
-        if ano is None or o["ini"].year == ano: res["nae"][ch] += 1; soma(tn, o["no"], al, ch)
+        if ano is None or o["ini"].year == ano: res["nae"][ch] += al in rede; soma(tn, o["no"], al, ch)
     k = collections.defaultdict(lambda: [0, 0, 0])
     for s in range(R.N): k[IN[ULTI[s]]["dia"].year if ULTI[s] is not None else 0][R.classe[s] - 1] += R.m[s]
     res["ins"] = {str(a): [round(x) for x in v] for a, v in k.items()}; T = {}
     for nome, tt in (("man", tm), ("ger", tg), ("nae", tn)): T[nome], T[nome + "0"] = camada_pontos(tt)
     tam = M.fecha(pasta + "/serv.pmtiles", T)
-    rede = set(R.al); fora = {q: sum(len(x[q]) for al, x in S.items() if al not in rede) for q in ("ins", "man", "ger", "nae")}      # OS de subestação ou de alimentador que não existe na rede
+    fora = {q: sum(len(x[q]) for al, x in S.items() if al not in rede) for q in ("ins", "man", "ger", "nae")}      # OS de subestação ou de alimentador que não existe na rede
     for al in rede:
         x = S[al]                                                 # todo alimentador tem o seu arquivo, mesmo sem serviço
         for q in ("ins", "man", "ger", "nae"): x[q].sort(key=lambda r: -max(v for v in r[1:5] if isinstance(v, int) and v > 9999) if any(isinstance(v, int) and v > 9999 for v in r[1:5]) else 0)
@@ -102,11 +112,11 @@ def queimadas(R, incendios, focos, perto=100):
     import glob
     from scipy.spatial import cKDTree
     import numpy as np
-    pt = [(G.ll_utm(*q), s) for s in range(R.N) for q in (R.geo[s][0], R.geo[s][len(R.geo[s]) // 2], R.geo[s][-1])]; T = cKDTree(np.array([p for p, _ in pt])); onde = lambda la, lo: T.query(G.ll_utm(la, lo)); Q = dict(inc=[], foco=[])
+    pt = [(G.ll_utm(*q), s) for s in range(R.N) for q in (R.geo[s][0], R.geo[s][len(R.geo[s]) // 2], R.geo[s][-1])]; T = cKDTree(np.array([p for p, _ in pt])); onde = lambda la, lo: T.query(G.ll_utm(la, lo)); Q = dict(inc=[], foco=[]); MU = PA.cadastro(R)[1]; bom = lambda t: MU.get(G.sem_acento(t), [str(t or "").title()])[0]
     with open(incendios, encoding="utf-8") as f: J = json.load(f)
     for o in J["ocorrencias"]:
         la, lo = o.get("la"), o.get("lo"); s = pt[onde(la, lo)[1]][1] if la else None
-        Q["inc"].append([o["n"], o["data"], o["mun"].title(), o.get("tam", ""), o.get("cli") or 0, o.get("cabo", ""), o.get("tr", ""), R.al[s] if s is not None else o.get("al", ""), R.trecho[s] + 1 if s is not None else 0, R.classe[s] if s is not None else 0, la or 0, lo or 0])
+        Q["inc"].append([o["n"], o["data"], bom(o["mun"]), o.get("tam", ""), o.get("cli") or 0, {"SIM": "sim", "NAO": "não"}.get(o.get("cabo"), ""), o.get("tr", ""), R.al[s] if s is not None else o.get("al", ""), R.trecho[s] + 1 if s is not None else 0, R.classe[s] if s is not None else 0, la or 0, lo or 0])
     vis = set()
     for f in glob.glob(focos + "/*.json"):
         with open(f, encoding="utf-8") as h: J = json.load(h)

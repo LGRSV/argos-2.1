@@ -9,22 +9,27 @@ RE_NUM = re.compile(r"(.+) (\d{1,6})/(\d{4})$")
 
 
 def le_gis():
-    """Postes, o trafo de cada poste da baixa tensão e o trafo de cada UC. Leitura cara: uma vez por base."""
-    p, b = os.path.join(G.local("trabalho"), "busca.pkl"), os.path.join(G.local("gis"), "rede_gsa_blocos.gpkg")
+    """Postes, o trafo de cada poste da baixa tensão, o de cada UC e o de cada vão da baixa tensão (secundária e ramal). Leitura cara: uma vez por base."""
+    p, b = os.path.join(G.local("trabalho"), "busca2.pkl"), os.path.join(G.local("gis"), "rede_gsa_blocos.gpkg")
     if os.path.exists(p) and os.path.getmtime(p) > os.path.getmtime(b):
         with open(p, "rb") as f: return pickle.load(f)
-    c = G.base("rede_gsa_blocos.gpkg"); s = G.srs(c, "postes"); P, bt, U = {}, {}, {}; e5 = lambda s, b: tuple(round(v * 1e5) for v in G.ll(s, G.geom(b)[0][0]))
+    c = G.base("rede_gsa_blocos.gpkg"); s = G.srs(c, "postes"); P, bt, U, V = {}, {}, {}, ({}, {}); e5 = lambda s, b: tuple(round(v * 1e5) for v in G.ll(s, G.geom(b)[0][0]))
     for i, g in c.execute("select Id, geom from postes where Estado <> 'Abandoned'"):
         if g: P[i] = e5(s, g)
-    for q, t, a in c.execute('select Id_Poste, "Trafo Alimentador", Alimentador from vaos_bt_secundario'):
+    for k, q, t, a in c.execute('select fid, Id_Poste, "Trafo Alimentador", Alimentador from vaos_bt_secundario'):
+        if t: V[0][k] = t
         for i in (q or "").split(";"):
             if i: bt.setdefault(i, (t or "", a or ""))
-    ram = {i: t for i, t in c.execute('select Id, "Trafo Alimentador" from vaos_bt_servico')}; s = G.srs(c, "pontos_entrega")
+    ram = {}
+    for k, i, t in c.execute('select fid, Id, "Trafo Alimentador" from vaos_bt_servico'):
+        ram[i] = t
+        if t: V[1][k] = t
+    s = G.srs(c, "pontos_entrega")
     for u, r, g in c.execute('select "Num CDC", Id_Ramal, geom from pontos_entrega'):
         u = str(u or "").strip().lstrip("0")
         if u.isdigit() and not isinstance(U.get(u), str): U[u] = ram.get((r or "").split(";")[0]) or (e5(s, g) if g else None)
-    with open(p + ".novo", "wb") as f: pickle.dump((P, bt, U), f, protocol=5)
-    os.replace(p + ".novo", p); return P, bt, U
+    with open(p + ".novo", "wb") as f: pickle.dump((P, bt, U, V), f, protocol=5)
+    os.replace(p + ".novo", p); return P, bt, U, V
 
 
 def reparte(L, cabe):
@@ -59,7 +64,7 @@ def tudo(R, A, TF, d, pasta):
     """d = OS_STATUS sem repetida nem cancelada; A = quem acha o ativo na rede."""
     from scipy.spatial import cKDTree
     import numpy as np
-    P, bt, U = le_gis(); raiz = pasta + "/busca"; of, als = G.oficial(R), set(R.al); onde, LG = {}, {}; vao = lambda s: (R.al[s], R.trechos[R.trecho[s]]["nome"], R.trecho[s] + 1); d8 = lambda x: x.year * 10000 + x.month * 100 + x.day if x == x and x else 0
+    P, bt, U, _ = le_gis(); raiz = pasta + "/busca"; of, als = G.oficial(R), set(R.al); onde, LG = {}, {}; vao = lambda s: (R.al[s], R.trechos[R.trecho[s]]["nome"], R.trecho[s] + 1); d8 = lambda x: x.year * 10000 + x.month * 100 + x.day if x == x and x else 0
     for q in ("po", "uc", "os", "ss"): shutil.rmtree(f"{raiz}/{q}", ignore_errors=True)
     for n, ps in R.postes_no.items():                             # poste da média tensão: o vão de classe mais alta que encosta nele
         s = min(R.adj.get(n, ()), key=lambda s: (R.classe[s], s), default=None)
@@ -89,7 +94,7 @@ def tudo(R, A, TF, d, pasta):
         q = (al, el, es)
         if q not in LG:
             v = A.acha(al, "", el, es, True)[0]; i = es[4:] if es.startswith("190-") else ""; at = of(el) if el and el != al else "poste " + i if i in P else ""
-            if v: s = min(v, key=lambda s: (R.classe[s], s)); la, lo = G.utm_ll(*R.xy[O.no_do(R, A, q, v)]); LG[q] = (at, *vao(s), *(P.get(i) or (round(la * 1e5), round(lo * 1e5))))
+            if v: n = O.no_do(R, A, q, v); s = O.vao_do(R, A, al, n, el); s = v[0] if s is None else s; la, lo = G.utm_ll(*R.xy[n]); LG[q] = (at, *vao(s), *(P.get(i) or (round(la * 1e5), round(lo * 1e5))))
             elif i in P: a, t, k, _ = do_poste(i); LG[q] = (at, a or al, t, k, *P[i])
             else: LG[q] = SE.get(es) or SE.get(al) or (at, al, "", 0, 0, 0)
         return LG[q]

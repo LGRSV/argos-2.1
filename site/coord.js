@@ -14,6 +14,12 @@ export function utmLl(x, y, z) {
   const la = p - n * t / r * (d * d / 2 - (5 + 3 * T + 10 * C - 4 * C * C - 9 * EP) * d ** 4 / 24 + (61 + 90 * T + 298 * C + 45 * T * T - 252 * EP - 3 * C * C) * d ** 6 / 720);
   return [la / G, z * 6 - 183 + (d - (1 + 2 * T + C) * d ** 3 / 6 + (5 - 2 * C + 28 * T - 3 * C * C + 8 * EP + 24 * T * T) * d ** 5 / 120) / c / G];
 }
+// municipios.json -> função que diz em que município está o ponto
+export function municipios(F) {
+  const L = F.map(f => { const P = (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates).map(p => p[0]), x = P.flat(); return {n: f.properties.n, P, b: [Math.min(...x.map(p => p[0])), Math.min(...x.map(p => p[1])), Math.max(...x.map(p => p[0])), Math.max(...x.map(p => p[1]))]}; });
+  const dentro = (a, x, y) => { let d = false; for (let i = 0, j = a.length - 1; i < a.length; j = i++) if (a[i][1] > y !== a[j][1] > y && x < (a[j][0] - a[i][0]) * (y - a[i][1]) / (a[j][1] - a[i][1]) + a[i][0]) d = !d; return d; }; let u = null;
+  return (la, lo) => { const e = m => lo >= m.b[0] && lo <= m.b[2] && la >= m.b[1] && la <= m.b[3] && m.P.some(p => dentro(p, lo, la)); if (u && e(u)) return u.n; u = L.find(e) || null; return u ? u.n : ''; };
+}
 const fim = (la, lo, como) => Math.abs(la) <= 90 && Math.abs(lo) <= 180 ? {la: c6(la), lo: c6(lo), como, fora: !noTO(la, lo)} : null;
 // a, b na ordem em que foram escritos: conserta sinal e ordem se só assim cair no Tocantins
 const arruma = (a, b, como) => { for (const [x, y] of [[a, b], [-Math.abs(a), -Math.abs(b)], [b, a], [-Math.abs(b), -Math.abs(a)]]) if (noTO(x, y)) return fim(x, y, como); return fim(a, b, como); };

@@ -7,6 +7,7 @@
  "dados": "pasta dos arquivos da tela",
  "bt": "vaos.sqlite da baixa tensão",
  "incendio": "pasta com redes/incendios.json e focos/al",
+ "tmae": "pasta com TMAE_MMAAAA.txt",
  "ss": "ss.sqlite das solicitações de serviço",
  "assets20": "site/assets do ARGOS 2.0 (modelo do croqui)"
 }

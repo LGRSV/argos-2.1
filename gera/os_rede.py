@@ -30,7 +30,9 @@ class Achador:
             if R.n1[s] != R.n2[s]: self.sai[(R.al[s], R.up[s])].append(s)
         for n, ps in R.postes_no.items():
             for p in ps: self.no_poste[p].add(n)
-        self.raiz_ponte = {(a, n): rs for (a, n), rs in R.ponte.items()}
+        self.raiz_ponte = {(a, n): rs for (a, n), rs in R.ponte.items()}; self.nome = {sem0(n): n for n in R.chave}; self.abre = {}
+        for s in R.ordem:                                          # primeiro vão depois de cada chave
+            if R.disp[s]: self.abre.setdefault(R.disp[s], s)
 
     def saidas(self, n, bloco, al):
         ss = list(self.sai.get((al, n), ())); [ss.extend(self.sai.get((al, r), ())) for r in self.raiz_ponte.get((al, n), ())]
@@ -164,7 +166,7 @@ def faixa(R, A, d, X):
         k = collections.Counter()
         for s in o["vaos"]: k[R.classe[s]] += R.m[s]
         o["m"] = {c: round(v) for c, v in k.items()}; o["km_rede"] = round(sum(k.values()) / 1000, 2)
-        if o["km"] and o["vaos"] and not .5 <= o["km_rede"] / o["km"] <= 2: o["av"].append("Revisar: a OS diz %s km e a rede deu %s" % (o["km"], o["km_rede"]))
+        if o["km"] and o["vaos"] and not .5 <= o["km_rede"] / o["km"] <= 2: o["av"].append(("Revisar: a OS diz %s km e a rede deu %s" % (o["km"], o["km_rede"])).replace(".", ","))
         del o["u"], o["el"], o["es"]
     ult = [None] * R.N                                             # última limpeza de cada vão
     for i, o in enumerate(L):
@@ -206,8 +208,8 @@ def geradas(R, A, d, INSP, base):
     mae = {o["task"]: i for i, o in enumerate(INSP) if o["insp"] and o["task"]}; ant = d.PREVIOUSTASK.fillna("").astype(str).str.split(".").str[0]; q = d[ant.isin(mae) & ~d.DESCESQUEMA.fillna("").str.startswith("INSP")]; L = []
     for r in q.itertuples():
         i = mae[str(r.PREVIOUSTASK).split(".")[0]]; ex = r.SITUACAO == "EXECUTADA"; lim = r.DATA_LIMITE.date() if r.DATA_LIMITE == r.DATA_LIMITE else None; dia = (r.FIM_EXEC if r.FIM_EXEC == r.FIM_EXEC else r.INICIO_EXEC); dia = dia.date() if ex and dia == dia else None
-        sit = ("no prazo" if not lim or not dia or dia <= lim else "fora do prazo") if ex else "vencida" if lim and lim < base else "a fazer"; p = (r.ALIMENTADOR or "", r.ELEMENTO or "", r.ESTRUTURA or ""); v = A.acha(p[0], "", p[1], p[2], True)[0]
-        L.append(dict(os=r.num, insp=i, al=p[0], tipo=(r.DESCESQUEMA or "").strip(), sit=sit, dia=dia, lim=lim, vao=v[0] if v else None, no=no_do(R, A, p, v) if v else None, el=p[1]))
+        sit = ("no prazo" if not lim or not dia or dia <= lim else "fora do prazo") if ex else "vencida" if lim and lim < base else "a fazer"; p = (r.ALIMENTADOR or "", r.ELEMENTO or "", r.ESTRUTURA or ""); v = A.acha(p[0], "", p[1], p[2], True)[0]; no = no_do(R, A, p, v) if v else None
+        L.append(dict(os=r.num, insp=i, al=p[0], tipo=(r.DESCESQUEMA or "").strip(), sit=sit, dia=dia, lim=lim, vao=vao_do(R, A, p[0], no, p[1]) if v else None, no=no, el=p[1]))
     return L
 
 
@@ -223,18 +225,27 @@ def departamento(exe, tipo, eq, desc):
     return "DEOP" if eq.startswith("ETO-OP") else "DMSL" if EQ_DMSL.match(eq) else "DCMD"
 
 
-def executadas(R, A, d, X):
-    """Manutenção feita (MC, MP e DMSL) no ativo onde foi feita. OS espelho conta uma vez. Limpeza de faixa fica na camada dela."""
+def executadas(R, A, d, X, ja=()):
+    """Manutenção feita (MC, MP e DMSL) no ativo onde foi feita. OS espelho conta uma vez. Limpeza de faixa e o que já está na inspeção (ja) ficam na camada deles."""
     t = d.DESCESQUEMA.fillna(""); q = d[(d.SITUACAO == "EXECUTADA") & (t.str.match(r"^M[CP] - ") | t.str.upper().str.startswith("DMSL - ") & ~t.str.upper().str.contains("COMISSIONAMENTO")) & ~t.isin(X["faixa"]["esquemas"])]; L, vis, onde = [], set(), {}
     for r in q.itertuples():
         dia = r.FIM_EXEC if r.FIM_EXEC == r.FIM_EXEC else r.INICIO_EXEC
         if dia != dia or dia.year < 2022: continue
+        if r.num in ja: continue
         desc = r.DESCRICAO_OS or ""; k = (r.DESCESQUEMA, r.ESTRUTURA or r.ELEMENTO, dia.date(), desc)
         if desc and k in vis: continue
         vis.add(k); p = (r.ALIMENTADOR or "", r.ELEMENTO or "", r.ESTRUTURA or "")
-        if p not in onde: v = A.acha(p[0], "", p[1], p[2], True)[0]; onde[p] = (v[0], no_do(R, A, p, v)) if v else None
+        if p not in onde: v = A.acha(p[0], "", p[1], p[2], True)[0]; no = no_do(R, A, p, v) if v else None; onde[p] = (vao_do(R, A, p[0], no, p[1]), no) if v else None
         o = onde[p]; L.append((r.num, r.DESCESQUEMA.strip(), departamento(r.EQUIPE_EXECUTORA, r.DESCESQUEMA, r.num.split(" ")[0], desc), dia.date(), p[0], o[0] if o else None, o[1] if o else None, p[1]))
     return L
+
+
+def vao_do(R, A, al, no, el):
+    """Vão que responde por um serviço ou ocorrência num ponto. Uma regra só para NAE, manutenção e OS gerada (João, 17/12: o ativo segue a classe que ele abre):
+    no poste do religador ou do fusível vale o trecho que ele abre; no resto, o vão que alimenta o ponto."""
+    nome = A.nome.get(sem0(el)) if el else None; s = A.abre.get(nome); lado = lambda n: R.postes_no.get(n) or set()
+    if s is not None and (R.chave[nome]["no"] == no or lado(R.chave[nome]["no"]) & lado(no)): return s
+    return min(R.adj.get(no, ()), key=lambda s: (R.al[s] != al, R.up[s] == no, s), default=None)
 
 
 def no_do(R, A, p, v):

@@ -137,7 +137,8 @@ const CSS = `.cq{width:min(940px,calc(100vw - 20px));max-width:none;max-height:c
 .cq input,.cq select{width:100%;min-width:0;min-height:46px;font:500 16px var(--f);color:var(--fg);background:#0c0f11;border:1px solid #58636b;border-radius:9px;padding:0 12px}.cq .tx{font-size:16px}.cq .st{color:var(--ac);font-weight:600}.cq .st:empty{display:none}
 .cq footer{position:sticky;bottom:0;display:flex;justify-content:flex-end;gap:10px;padding:12px 0 16px;background:#12171a}.cq footer button{min-height:46px;padding:0 20px;border:1px solid var(--ln);border-radius:10px;font-weight:600;background:#1a2024}.cq footer button:hover{border-color:var(--ac)}.cq footer .p{background:var(--ac);border-color:var(--ac);color:#14181b;font-weight:700}.cq footer .p:hover{filter:brightness(1.12)}.cq button:disabled{opacity:.55;cursor:progress}
 @media(max-width:720px){.cq form{grid-template-columns:minmax(0,1fr);padding:0 14px}}`;
-export async function abreCroqui(sel, {avisa = () => {}} = {}) {
+export async function abreCroqui(sel, {avisa = () => {}, entre = null} = {}) {
+  const inteiro = sel;
   if (document.querySelector('dialog.cq')) return;                     // dois cliques seguidos abrem uma janela só
   const dlg = document.createElement('dialog'), nada = !sel.leve && !sel.pesada, tudo = nada || sel.ext - sel.leve - sel.pesada < 1, km = m => r3(m / 1000).toFixed(3), maiuscula = s => s[0].toUpperCase() + s.slice(1);
   // na lista, primeiro a ponta do recorte e depois os ativos do pedaço, do mais perto dela ao mais longe (com parte sem marca, antes os do que foi marcado)
@@ -155,7 +156,7 @@ export async function abreCroqui(sel, {avisa = () => {}} = {}) {
   const desenha = async () => { const n = ++figs, r = await figura(sel, agora(), SAT, Math.round($('.fg').clientWidth * 28 / 15)); if (n === figs) $('.fg').replaceChildren(r.cv); };
   const rota = async () => { if (mao) return; const n = ++rotas, c = agora(); f.desloc.value = ''; f.desloc.placeholder = 'Calculando'; rotulo(); const r = await desloca(c.ini, c.mun, sel.polo).catch(() => ({km: ''})); if (n !== rotas) return; f.desloc.placeholder = ''; if (!mao) { f.desloc.value = r.km; rotulo(r.estimado); } };
   f.oninput = e => { if (e.target.name === 'desloc') { mao = e.target.value !== ''; rotulo(); } texto(); };
-  f.onchange = e => { const k = e.target.name; if (['ini', 'fim', 'leve', 'pesada'].includes(k)) desenha(); if (['ini', 'mun', 'desloc'].includes(k)) rota(); };
+  f.onchange = e => { const k = e.target.name; if (entre && ['ini', 'fim'].includes(k)) { const n = f.ini.value || f.fim.value ? entre(f.ini.value, f.fim.value) : inteiro; if (n) { sel = n; f.leve.value = km(sel.leve); f.pesada.value = km(!sel.leve && !sel.pesada ? sel.ext : sel.pesada); f.mun.value = sel.mun[0] || ''; } else avisa('Estas duas chaves não estão no mesmo caminho: os km não mudaram', 6000); texto(); } if (['ini', 'fim', 'leve', 'pesada'].includes(k)) desenha(); if (['ini', 'mun', 'desloc'].includes(k)) rota(); };
   f.onsubmit = async e => {
     e.preventDefault(); const b = $('.p'); b.disabled = true; $('.st').textContent = 'Montando o croqui';
     try { const r = await montaCroqui(sel, campos()); if (!dlg.open) return; baixa(r.blob, r.nome); dlg.close(); avisa([`Croqui pronto: ${r.nome}`, ...r.avisos].join('. '), 8000); }

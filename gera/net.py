@@ -38,7 +38,7 @@ def tudo(R, FX, ULT, IN, ULTI, pasta):
     tam = 0; X = collections.defaultdict(dict); Y = collections.defaultdict(dict)
     for L, Z in ((FX, X), (IN, Y)):
         for o in L:
-            if not o["dia"] or not o["vaos"]: continue
+            if not o["vaos"]: continue
             q = collections.defaultdict(set)
             for s in o["vaos"]: q[R.al[s]].add(pos[s])
             for al, ix in q.items(): Z[al][o["os"]] = faixas(ix)

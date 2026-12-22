@@ -27,7 +27,7 @@ export async function pedaco(u, z, x, y, sinal) {
     let a = 0, b = D.length - 1;
     while (a < b) { const m = (a + b + 1) >> 1; if (D[m][0] <= id) a = m; else b = m - 1; }
     const e = D[a]; if (!e || e[0] > id) return null;
-    if (!e[1]) { D = await (A.c[e[3]] ||= faixa(u, A.folhas + e[3], e[2]).then(gz).then(indice)); continue; }
+    if (!e[1]) { D = await (A.c[e[3]] ||= faixa(u, A.folhas + e[3], e[2]).then(gz).then(indice).catch(x => { delete A.c[e[3]]; throw x; })); continue; }
     return id < e[0] + e[1] ? gz(await faixa(u, A.dados + e[3], e[2], sinal)) : null;
   }
   return null;
