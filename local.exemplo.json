@@ -10,5 +10,6 @@
  "tmae": "pasta com TMAE_MMAAAA.txt",
  "ss": "ss.sqlite das solicitações de serviço",
  "assets20": "site/assets do ARGOS 2.0 (modelo do croqui)",
+ "lentes": "planilha RANKING FAIXA APP.xlsx, com as notas de imagem e de meio ambiente (opcional)",
  "avisa": "número do WhatsApp que recebe o aviso se a rotina da noite travar (opcional)"
 }

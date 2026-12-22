@@ -148,6 +148,22 @@ for f in glob.glob(os.path.join(G.local("critica"), "Critica-CHEIO_*-%s.txt" % I
             k = tuple(x)
             if k not in vis: vis.add(k); emp = [e + (N.num(g(x, "QTD_%s_ETO" % q)) if N.num(g(x, "QTD_%s_CONJ" % q)) > 0 else 0) for e, q in zip(emp, ("IDEC", "IFEC"))]
 for i, q in enumerate(("DEC", "FEC")): t = sum(v[4 + i] for a in I_["al"].values() for v in a["nae"].values()) / I_["cons"]["to"] * 1000; ve(q + " do estado x 1.000", t, emp[i] * 1000, .03 * emp[i] * 1000)
+print("\n== prioridade da limpeza, refeita por outro caminho: ocorrências uma a uma e a data em que metade do trecho ficou limpa")
+P_ = J("prioridade.json"); a1 = a2 = d1 = d2 = 0; ruim = []
+for a in als:
+    d, s = J("al/%s.json" % a), J("sv/%s.json" % a) if os.path.exists(os.path.join(D, "sv", a + ".json")) else dict(pt=[], nae=[]); L_ = {r[0]: r for r in P_["al"].get(a, [])}; oc = collections.defaultdict(list)
+    for r in s["nae"]:
+        if s["pt"][r[9]][4] and P_["de"] < r[1] // 10000 <= P_["ate"]: oc[s["pt"][r[9]][4]].append((r[1] // 10000, r[6]))
+    a1 += sum(len(v) for v in oc.values()); a2 += sum(r[15] for r in L_.values())
+    for t in d["tr"]:
+        r = L_.get(t[0]); limpo = lambda k0: sum(m for k, m in t[9].items() if int(k) >= k0)
+        if not r:
+            if t[2] == 1 or oc.get(t[0]): ruim.append((a, t[1], "fora da lista"))
+            continue
+        if not (limpo(r[14]) >= .5 * t[6] - 1 and limpo(r[14] + 1) < .5 * t[6] if r[14] else limpo(1) < .5 * t[6]): ruim.append((a, t[1], "data da limpeza"))
+        v = [x for x in oc.get(t[0], ()) if x[0] > r[13]]; d1 += sum(x[1] for x in v); d2 += r[9]
+        if len(v) != r[8] or r[13] and r[13] <= P_["de"] or r[20] == 2 and any(x[0] >= r[14] for x in oc.get(t[0], ())) and r[14] > P_["de"]: ruim.append((a, t[1], "NAE depois da limpeza"))
+ve("NAE em 12 meses nos trechos da fila", a2, a1); ve("DEC que conta na fila x 1.000", d2 * 1000, d1 * 1000, 5); ve("trechos com a conta diferente", len(ruim), 0); ve("T1 na fila", sum(1 for v in P_["al"].values() for r in v if r[2] == 1), sum(a[6][0] for a in R["als"])); print("  ", ruim[:6]) if ruim else None
 if len(sys.argv) > 2:
     B = json.load(open(sys.argv[2], encoding="utf-8")); print("== base de origem contada direto x site")
     for n, (a, b) in B.items(): ve(n, a, b)

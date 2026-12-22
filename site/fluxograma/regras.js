@@ -199,7 +199,7 @@ conf: {n: 'Conferência', f: 'Antes de publicar, o sistema confere as contas soz
 mapa: {n: 'Mapa único', f: 'Um mapa só, de satélite, na tela inteira, com a cara da Clássica. Nada abre em outra página.', s: [
   ['p', 'Abre com a rede inteira', 'Todos os vãos do estado num arquivo só, lido aos pedaços.', 'testado: abre em 0,7 segundo'],
   ['q', 'O botão da classe está ligado?', 'T1, T2, T3 e BT ficam no alto.', 'vale para todas as camadas', 'não', 'Some tudo dela: linha, ativo, ponto e km'],
-  ['r', 'Qual camada está ligada?', 'Dá para ligar mais de uma.', [['Rede', 'Cor da classe: T1 azul, T2 verde, T3 amarelo'], ['Faixa', 'Cor do ano da limpeza, ou da situação'], ['Inspeção', 'Cor do ano da inspeção'], ['Insp→manut', 'Pontos pela situação da OS'], ['Manutenção', 'Símbolo por ativo, por departamento'], ['NAE', 'Selo com a quantidade no trecho e no ativo'], ['Queimadas', 'Focos perto da rede']]],
+  ['r', 'Qual camada está ligada?', 'Dá para ligar mais de uma.', [['Rede', 'Cor da classe: T1 azul, T2 verde, T3 amarelo'], ['Faixa', 'Cor do ano da limpeza, ou da situação'], ['Prioridade', 'Cor de P1 a P4 e o lugar na fila'], ['Inspeção', 'Cor do ano da inspeção'], ['Insp→manut', 'Pontos pela situação da OS'], ['Manutenção', 'Símbolo por ativo, por departamento'], ['NAE', 'Selo com a quantidade no trecho e no ativo'], ['Queimadas', 'Focos perto da rede']]],
   ['p', 'Abre o alimentador no próprio mapa', 'Clicar no trecho acende o alimentador ali mesmo, no mapa grande. Não abre outra página nem outro mapa. Cada um aberto ganha um chip no alto, com o nome.', 'um mapa só, pode abrir vários'],
   ['p', 'Tira o alimentador', 'No chip: o olho esconde e o × tira. Clicar no vazio solta o trecho.', 'um chip por alimentador'],
   ['p', 'Mostra os ativos conforme chega perto', 'De longe só subestação e religador. De perto, chaves, trafos e postes.', 'subestação aparece sempre']],
@@ -230,13 +230,17 @@ xls: {n: 'Excel de qualquer recorte', f: 'O que está filtrado no mapa vira plan
   ['q', 'Passou do limite do Excel?', 'O Excel aceita cerca de um milhão de linhas.', 'mais de 1.048.576 linhas', 'sim', 'Divide em partes']],
   c: ['Os totais da planilha são os mesmos da tela.']},
 
-rank: {n: 'Rankings e priorizador', f: 'Vai dizer o que limpar primeiro, com a conta aberta. Ainda não está no 2.1.', s: [
+rank: {n: 'Prioridade da limpeza', f: 'Diz o que limpar primeiro, com a conta aberta. É a camada Prioridade do mapa.', s: [
+  ['p', 'Junta o que falhou', 'NAE, DEC e FEC da vegetação nos últimos 12 meses, trecho por trecho.', 'ocorrências da Crítica no trecho'],
   ['p', 'Soma a nota', 'NAE 30%, DEC 30%, FEC 20%, lente de imagem 10% e lente de meio ambiente 10%.', 'nota = soma de peso × valor'],
   ['q', 'Foi limpo nos últimos 12 meses?', 'E a limpeza cobriu pelo menos metade do trecho.', 'limpeza efetiva', 'sim', 'Conta só o que desligou depois da limpeza'],
   ['q', 'É T1 com mais de 3 anos sem limpeza?', 'Ou que nunca foi limpo.', 'T1 com 0,5 km ou mais', 'sim', 'Vai para o topo da lista'],
-  ['q', 'Foi limpo há pouco tempo?', 'Carência: T1 6 meses, T2 9 e T3 12.', 'cobriu 80% do trecho', 'sim', 'Sai da fila'],
+  ['q', 'Dá NAE toda hora?', 'T1 com NAE em 3 meses diferentes, ou 2 nos últimos 90 dias. Qualquer trecho com NAE em 4 meses.', 'meses com ocorrência', 'sim', 'T1 é no mínimo P1; os outros, no mínimo P2'],
+  ['q', 'Foi limpo há pouco tempo?', 'Carência: T1 6 meses, T2 9 e T3 12. Se deu NAE depois da limpeza, continua na fila.', 'cobriu 80% do trecho', 'sim', 'Sai da fila'],
+  ['q', 'Já tem OS aberta?', 'Cobrindo 30% ou mais do trecho.', 'OS criada ou pendente', 'sim', 'Sai da fila: já está na carteira'],
   ['r', 'Qual é a faixa?', '', [['P1', 'Nota 3 ou mais'], ['P2', 'De 1,2 a 3'], ['P3', 'De 0,6 a 1,2'], ['P4', 'Abaixo de 0,6']]],
-  ['p', 'Ordena', 'Por estado, regional, polo ou alimentador, e por T1, T2 ou T3.', 'do maior para o menor']],
+  ['p', 'Ordena', 'Por estado, regional, polo ou alimentador, e por T1, T2 ou T3.', 'do maior para o menor'],
+  ['p', 'Deixa mudar os pesos', 'Em Pesos e prazos. A mudança vale só no navegador de quem mudou, e a tela avisa.', 'a soma dos pesos é sempre 100%']],
   c: ['Aqui a faixa (OS_STATUS) e a NAE (Crítica) se encontram. Uma base não muda a outra.', 'Clicar na linha mostra de onde veio cada parte da nota.']},
 
 busca: {n: 'Busca', f: 'Um campo só, no olho do ARGOS, acha qualquer coisa e leva até ela no mapa.', s: [
@@ -264,6 +268,6 @@ const C = {
   conf: [4, 3, 'Conferência', 'Km, classe, NAE e OS iguais em todo lugar. Não bateu, não publica', ['tab'], 'gate', 2],
   mapa: [5, 1, 'Mapa único', 'Todas as camadas, com os botões T1, T2, T3 e BT', ['conf']], painel: [5, 2, 'Painel do alimentador e do polo', 'Indicadores, faixa, OS, inspeção e NAE', ['conf']],
   sel: [5, 3, 'Ctrl+M e relatórios', 'Seleção, croqui, KMZ, Excel e PDF', ['conf']], xls: [5, 4, 'Excel de qualquer recorte', 'O que está filtrado no mapa vira planilha', ['conf']],
-  rank: [5, 5, 'Rankings e priorizador', 'O que limpar primeiro. Ainda não está no 2.1', ['conf']], busca: [5, 6, 'Busca', 'Ativo, OS, SS, cliente e coordenada', ['conf']]};
+  rank: [5, 5, 'Prioridade da limpeza', 'O que limpar primeiro: P1 a P4, com a conta da nota', ['conf']], busca: [5, 6, 'Busca', 'Ativo, OS, SS, cliente e coordenada', ['conf']]};
 const COL = ['Bases, só leitura', 'Rede e classe', 'OS e NAE na rede', 'Uma verdade só', 'Portão', 'Telas'];
 const TELAS = ['mapa', 'painel', 'sel', 'xls', 'rank', 'busca'];
