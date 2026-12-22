@@ -7,7 +7,7 @@ gis: {n: 'GIS da rede', f: 'É o cadastro da rede: onde está cada poste, cada f
   ['q', 'O vão está marcado como removido?', 'Rede que foi desmontada continua no cadastro com essa marca.', 'Estado = "Removed"', 'sim', 'Fica fora do mapa e das contas'],
   ['q', 'O vão tem alimentador?', 'Sem alimentador não dá para saber de onde vem a energia.', 'Alimentador vazio', 'não', 'Fica fora e entra na lista de erros de cadastro'],
   ['p', 'Guarda o que interessa', 'Código, alimentador, fase, metros, postes das pontas e o desenho.', 'código do vão = a chave de tudo']],
-  c: ['Se o GIS está errado, o ARGOS não inventa: mostra e coloca na lista de erros de cadastro.', 'O código do vão nunca muda de lugar. É nele que OS e NAE ficam presas.']},
+  c: ['Se o GIS está errado, o ARGOS não inventa: coloca na lista de erros de cadastro, que sai em Excel no menu do mapa.', 'O código do vão nunca muda de lugar. É nele que OS e NAE ficam presas.']},
 
 os: {n: 'OS_STATUS', f: 'É a planilha com todas as ordens de serviço: o que foi feito, quando, por quem e em qual ativo.', s: [
   ['p', 'Procura o arquivo mais novo', 'No PC e no OneDrive. Vale a data do último serviço dentro do arquivo, não o dia em que ele foi salvo.', 'maior data dentro da base'],

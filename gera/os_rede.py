@@ -21,6 +21,7 @@ def especiais():
 
 class Achador:
     """Anda na rede. Só desce, nunca sobe em direção à subestação, e nunca passa do ativo final."""
+    sem0 = staticmethod(sem0)
 
     def __init__(self, R, trafos):
         self.R = R; self.num, self.id, self.fim8 = collections.defaultdict(list), {}, collections.defaultdict(list); self.sai = collections.defaultdict(list); self.no_poste = collections.defaultdict(set)
