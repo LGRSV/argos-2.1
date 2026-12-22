@@ -16,8 +16,11 @@ export function utm(la, lo, z = Math.floor((lo + 180) / 6) + 1) {
   const soma = (a, b, o) => al.reduce((v, q, j) => v + q * a(2 * (j + 1) * x) * b(2 * (j + 1) * h), o); return {e: Math.round(5e5 + A * soma(Math.cos, Math.sinh, h)), n: Math.round(1e7 + A * soma(Math.sin, Math.cosh, x)), z};
 }
 
-// no começo do alimentador a rede não tem código nem poste: a ponta é o disjuntor, com o nome que o trecho traz (DJ AL01017017)
-const comeco = sel => { const p = sel.ini, dj = !p.cod && !p.poste && p.d < 1 && sel.trechos.map(t => t.ini).find(n => /^DJ /.test(n)); return dj ? {...p, cod: dj, nome: 'disjuntor ' + sel.al} : p; };
+// no começo do alimentador a rede não tem código nem poste: vale o nome que o trecho dali traz, quase sempre o disjuntor (DJ AL01017017)
+function comeco(sel) {
+  const p = sel.ini, l = !p.cod && !p.poste && p.d < 1 && sel.linhas.find(l => l.p[0][0] === p.lo && l.p[0][1] === p.la), n = l ? sel.trechos.find(t => t.n === l.t).ini : '';
+  return /^DJ /.test(n) ? {...p, cod: n, nome: 'disjuntor ' + sel.al} : /^poste /.test(n) ? {...p, poste: n.slice(6), nome: n} : p;
+}
 // o que vai no croqui: o recorte do mapa com o que a pessoa mudou por cima (q: ini, fim, mun, leve, pesada, os, obra). resto: km escolhidos que ficaram sem marca
 function confere(sel, q) {
   const km = k => Math.max(0, r3(q[k] == null ? sel[k] / 1000 : +q[k])) || 0, escrito = k => String(q[k] ?? '').trim(), ponta = (k, p) => q[k] && sel.ativos.find(a => a.cod === q[k]) || p;

@@ -10,6 +10,7 @@ def le(pasta, ano):
     """{ocorrência: passos}. Passo repetido em dois arquivos conta uma vez, pelo arquivo do mês da competência."""
     oc, ate = collections.OrderedDict(), None
     for f in sorted(glob.glob(os.path.join(pasta, "Critica-CHEIO_*-%d.txt" % ano))):
+        if getattr(os.stat(f), "st_file_attributes", 0) & 0x401000: raise OSError("arquivo só na nuvem, não baixei: " + os.path.basename(f))      # OneDrive: só lê o que já está neste PC
         with open(f, encoding="cp1252", errors="replace", newline="") as h:
             r = csv.reader(h, delimiter=";", quoting=csv.QUOTE_NONE); I = {c.strip(): i for i, c in enumerate(next(r))}; g = lambda x, c: x[I[c]].strip()
             for x in r:

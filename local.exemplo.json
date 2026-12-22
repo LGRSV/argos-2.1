@@ -1,1 +1,10 @@
-{"gis": "pasta com os .gpkg do GIS", "os_status": "arquivo ou pasta da OS_STATUS", "critica": "pasta da Crítica", "trabalho": "pasta para os arquivos temporários do 2.1"}
+{
+ "gis": "pasta com rede_gsa_blocos.gpkg, rede_gsa_eto.gpkg e rede_gsa_complementares.gpkg",
+ "os_status": "pasta com OS_STATUS_AAAAMMDDHHMM.parquet",
+ "critica": "pasta com Critica-CHEIO_*-ANO.txt",
+ "trabalho": "pasta de trabalho (rede.pkl)",
+ "site": "clone do ramo gh-pages",
+ "dados": "pasta dos arquivos da tela",
+ "bt": "vaos.sqlite da baixa tensão",
+ "incendio": "pasta com redes/incendios.json e focos/al"
+}
