@@ -90,7 +90,7 @@ def tudo(R, IN, ULTI, GE, MA, NA, QU, pasta, ano=None):
     for o in NA:
         if o["bt"]: continue
         t = o["trecho"]; al = R.trechos[t]["al"] if t is not None else o["al"]; c = R.trechos[t]["classe"] if t is not None else 0; ch = "%dn%s" % (c, o["mes"][4:])
-        S[al]["nae"].append([o["id"], int(o["ini"].strftime("%Y%m%d%H%M")), o["tipo"], servico(o["sub"]), o["cons"], o["chi"], o["dec"], o["fec"], o["dur"], pt(al, o["ativo"], o["no"], t), o["al"] if o["al"] != al else ""])
+        S[al]["nae"].append([o["id"], int(o["ini"].strftime("%Y%m%d%H%M")), o["tipo"], servico(o["sub"]), o["cons"], o["chi"], o["dec"], o["fec"], o["dur"], pt(al, o["ativo"], o["no"], t), o["al"] if o["al"] != al else "", o["chv"], o["civ"]])
         if ano is None or o["ini"].year == ano: res["nae"][ch] += al in rede; soma(tn, o["no"], al, ch)
     k = collections.defaultdict(lambda: [0, 0, 0])
     for s in range(R.N): k[IN[ULTI[s]]["dia"].year if ULTI[s] is not None else 0][R.classe[s] - 1] += R.m[s]

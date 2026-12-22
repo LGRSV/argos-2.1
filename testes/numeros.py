@@ -132,6 +132,16 @@ for c, i, at in pmtiles("rede.pmtiles", 14):
     if c == "mt" and i in ids and (ids[i][0] != at["a"] or ids[i][1] != at["c"] or at.get("n", ids[i][2]) != ids[i][2]): cl[i] = at
     elif c == "mt" and i not in ids: cl[i] = at
 ve("linhas com classe, alimentador ou nome diferente do painel", 0, len(cl))
+print("== DEC e FEC da vegetação x o que a empresa calcula na própria Crítica (passos que valem, sem baixa tensão)")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "gera")); import csv, glob, gis as G, critica as N; I_ = J("indicadores.json"); emp, vis = [0, 0], set()
+for f in glob.glob(os.path.join(G.local("critica"), "Critica-CHEIO_*-%s.txt" % I_["ano"])):
+    with open(f, encoding="cp1252", errors="replace", newline="") as h:
+        r = csv.reader(h, delimiter=";", quoting=csv.QUOTE_NONE); K = {c.strip(): i for i, c in enumerate(next(r))}; g = lambda x, c: x[K[c]].strip()
+        for x in r:
+            if len(x) < 60 or "MEIO AMBIENTE" not in G.sem_acento(g(x, "DES_CAUSA_INTER_CAU")) or not N.VEG.match(G.sem_acento(g(x, "DES_SUB_CAUSA_INTER_SCR"))) or "BT" in g(x, "DES_ORIG_ORI"): continue
+            k = tuple(g(x, c) for c in ("NUM_SEQ_OPER_INIC_HDE", "NUM_PASSO_INIC_HDE", "NUM_PASSO_FIM_HDE", "COD_ELE_INTERROMPIDO", "COD_ALIMENTADOR", "COD_CONJUNTO", "LOCALIDADE", "DTA_ABERT"))
+            if k not in vis: vis.add(k); emp = [e + (N.num(g(x, "QTD_%s_ETO" % q)) if N.num(g(x, "QTD_%s_CONJ" % q)) > 0 else 0) for e, q in zip(emp, ("IDEC", "IFEC"))]
+for i, q in enumerate(("DEC", "FEC")): t = sum(v[4 + i] for a in I_["al"].values() for v in a["nae"].values()) / I_["cons"]["to"] * 1000; ve(q + " do estado x 1.000", t, emp[i] * 1000, .04 * emp[i] * 1000)
 if len(sys.argv) > 2:
     B = json.load(open(sys.argv[2], encoding="utf-8")); print("== base de origem contada direto x site")
     for n, (a, b) in B.items(): ve(n, a, b)

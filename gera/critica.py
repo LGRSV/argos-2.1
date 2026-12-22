@@ -39,5 +39,5 @@ def liga(R, A, oc):
         if at and ev in vis: continue                              # o mesmo evento lançado em dois alimentadores conta 1
         vis.add(ev); se = p0["tipo"] == "SE"
         if onde == "T1": no = R.fonte[al][0]
-        L.append(dict(id=k, mes=o["mes"], ini=p0["ini"], al=al, trecho=None if se else t, ativo=at or p0["prob"], tipo=p0["abr"], no=no if not se else None, bt=o["bt"], col=o["col"], sub=o["sub"], cons=round(sum(p["cons"] for p in P)), chi=round(sum(p["cons"] * p["dur"] / 60 for p in P), 1), dec=round(sum(p["dec"] for p in P), 5), fec=round(sum(p["fec"] for p in P), 5), dur=round(max(p["dur"] for p in P)), se=se))
+        L.append(dict(id=k, mes=o["mes"], ini=p0["ini"], al=al, trecho=None if se else t, ativo=at or p0["prob"], tipo=p0["abr"], no=no if not se else None, bt=o["bt"], col=o["col"], sub=o["sub"], cons=round(sum(p["cons"] for p in P)), chi=round(sum(p["cons"] * p["dur"] / 60 for p in P), 1), chv=round(sum(p["cons"] * p["dur"] / 60 for p in P if p["dec"] > 0), 1), civ=round(sum(p["cons"] for p in P if p["fec"] > 0)), dec=round(sum(p["dec"] for p in P), 5), fec=round(sum(p["fec"] for p in P), 5), dur=round(max(p["dur"] for p in P)), se=se))
     return L

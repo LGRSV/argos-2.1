@@ -8,11 +8,12 @@ grava = lambda arq, o: open(arq, "w", encoding="utf-8").write(json.dumps(o, ensu
 def cadastro(R):
     """Subestação, polo e regional de cada alimentador. O polo é o do município onde ele tem mais rede."""
     with open(os.path.join(G.RAIZ, "base", "municipios.json"), encoding="utf-8") as f: MU = json.load(f)
+    with open(os.path.join(G.RAIZ, "base", "fontes.json"), encoding="utf-8") as f: F = json.load(f)                # "vem": de onde chega a energia de quem não sai de subestação do cadastro (nome da base do TMAE)
     nome = {s[0]: "SE " + G.bonito(s[1]) for s in R.se}; m = collections.defaultdict(collections.Counter)
     for s in range(R.N): m[R.al[s]][R.mun[s]] += R.m[s]
     o = {}
     for a, c in m.items():
-        q = next((MU[k] for k, _ in c.most_common() if k in MU and MU[k][1]), None); sg = R.se_al.get(a); o[a] = dict(se=nome.get(sg) or sg or "", polo=q[1] if q else "", reg=q[2] if q else "", mun=[MU[k][0] for k, v in c.most_common() if k in MU and v > 50])
+        q = next((MU[k] for k, _ in c.most_common() if k in MU and MU[k][1]), None); sg = R.se_al.get(a); o[a] = dict(se=nome.get(sg) or sg or (F.get(a) or {}).get("vem") or "Sem subestação no GIS", polo=q[1] if q else "", reg=q[2] if q else "", mun=[MU[k][0] for k, v in c.most_common() if k in MU and v > 50])
     return o, MU
 
 

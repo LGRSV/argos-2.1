@@ -20,7 +20,7 @@ os: {n: 'OS_STATUS', f: 'É a planilha com todas as ordens de serviço: o que fo
   e: 'A base de 12/12/2026 tem 571.596 linhas, de janeiro de 2014 até aquele dia.'},
 
 cri: {n: 'Crítica', f: 'É a base dos desligamentos: cada vez que faltou energia, onde foi, quanto durou e por quê. É a única base da NAE.', s: [
-  ['p', 'Junta os arquivos de todos os meses', 'De janeiro de 2026 até o último dia que existir.', '1 arquivo por mês'],
+  ['p', 'Junta os arquivos de todos os meses', 'De janeiro de 2023 até o último dia que existir.', '1 arquivo por mês'],
   ['q', 'O mesmo passo veio em dois arquivos?', 'Acontece na virada do mês.', 'mesma ocorrência + mesmo passo', 'sim', 'Conta uma vez, pelo arquivo do mês certo'],
   ['p', 'Guarda cada ocorrência', 'Ativo, dia e hora, causa, clientes sem energia e duração.', '1 linha por passo de manobra'],
   ['p', 'Troca código antigo de alimentador', 'Se o alimentador mudou de nome, a ocorrência vai para o nome de hoje.', 'tabela código antigo → código novo']],
@@ -81,6 +81,7 @@ faixa: {n: 'Limpeza de faixa', f: 'Descobre que pedaço da rede já teve o mato 
   ['p', 'Acha a data', 'Vale o fim da execução. Se o fim veio mais de 60 dias depois do início, foi fechamento em lote e vale o início.', 'FIM_EXEC; se passar de 60 dias, INICIO_EXEC'],
   ['q', 'É de 2022 em diante?', 'Limpeza de 2021 para trás não aparece.', 'ano ≥ 2022', 'não', 'O vão fica "Sem registro"'],
   ['p', 'Acha o pedaço da rede', 'Do ativo inicial ao final, ou até o fim do ramal.', 'usa "O caminho na rede"', 'caminho'],
+  ['q', 'Outra OS já limpou esse pedaço no mesmo ano?', 'Acontece quando a mesma limpeza foi lançada em duas OS.', 'mesmo vão + mesmo ano', 'sim', 'As duas aparecem na lista, mas os km contam só na primeira'],
   ['p', 'Grava a data em cada vão', 'Se o vão já tinha sido limpo antes, fica a limpeza mais nova dele.', 'data mais recente por vão'],
   ['p', 'Calcula o vencimento', 'T1 vence em 36 meses, T2 em 48 e T3 em 60. O prazo muda na engrenagem do mapa.', 'data da limpeza + prazo da classe'],
   ['r', 'Qual é a situação do vão hoje?', '', [['Em dia', 'Falta mais de 12 meses'], ['Vence em breve', 'Falta até 12 meses'], ['Vencida', 'O prazo já passou'], ['Sem registro', 'Nenhuma limpeza desde 2022']]]],
