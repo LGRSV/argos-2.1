@@ -160,12 +160,13 @@ caminho: {n: 'O caminho na rede', f: 'Descobre exatamente quais vãos a OS atend
 
 nae: {n: 'NAE na rede', f: 'Liga cada desligamento por vegetação ao ativo que atuou e ao trecho certo. Vem só da Crítica.', d: 'nae', s: [
   ['q', 'A causa é vegetação?', 'Conta Árvore, de qualquer porte, e Eucalipto. "Árvore no ramal" e "poda de árvores" ficam fora.', 'causa Meio Ambiente E subcausa Árvore ou Eucalipto', 'não', 'Não entra na NAE do ARGOS'],
+  ['q', 'A ocorrência é de baixa tensão?', 'A NAE do mapa conta só a média tensão.', 'origem BT na Crítica', 'sim', 'Fica fora da NAE'],
   ['p', 'Junta os passos da mesma ocorrência', 'Religar a rede pode levar vários passos. Tudo isso é um desligamento só.', '1 ocorrência = 1 NAE'],
   ['q', 'O ativo existe no GIS?', 'Procura pelo número do ativo.', 'número da Crítica = número do GIS', 'não', 'Usa a coordenada e avisa que é aproximada. Sem coordenada, vai para a lista com o motivo'],
   ['r', 'Que ativo atuou?', 'É isso que decide o trecho.', [['Disjuntor', 'Conta no T1'], ['Religador ou fusível', 'Conta no trecho que ele abre'], ['Trafo e outros', 'Conta no trecho onde está ligado'], ['Subestação', 'Fica à parte, fora dos trechos']]],
   ['q', 'O mesmo evento veio em dois alimentadores?', 'Mesmo ativo, mesmo dia e mesma hora.', 'ativo + dia + hora iguais', 'sim', 'Conta 1 no trecho'],
   ['p', 'Calcula o CHI', 'Clientes sem energia vezes o tempo parado, passo a passo.', 'soma de clientes × horas'],
-  ['q', 'Foi expurgada por emergência?', '', 'marca de expurgo na Crítica', 'sim', 'Conta na NAE, mas vale 0 no DEC e no FEC'],
+  ['q', 'O passo foi expurgado por emergência?', 'A mesma ocorrência pode ter passo que vale e passo expurgado.', 'DEC do passo vazio na Crítica', 'sim', 'A ocorrência conta na NAE, mas esse passo vale 0 no DEC e no FEC'],
   ['p', 'Soma no trecho', 'A NAE do trecho é a soma de todos os ativos dele.', '1 do trafo + 1 da chave = 2']],
   c: ['Se a classe mudar, a NAE muda de trecho sozinha, porque está presa ao ativo.', 'O total do alimentador e a soma dos trechos têm de fechar na tela. Se houver diferença, a tela explica.']},
 
@@ -238,3 +239,24 @@ busca: {n: 'Busca', f: 'Um campo só, no olho do ARGOS, acha qualquer coisa e le
   ['p', 'Diz onde está', 'Alimentador, trecho e classe.', 'mesma classe do mapa']],
   c: ['Aceita várias OS de uma vez, coladas do Excel.']}
 };
+
+// caixas: id: [coluna, linha, nome, o que faz, de quem depende, marca, linhas que ocupa]
+const C = {
+  gis: [0, 1, 'GIS da rede', 'Vãos, postes, chaves, trafos e subestações', []],
+  os: [0, 4, 'OS_STATUS', 'Limpeza de faixa, inspeção e manutenção', []],
+  tmb: [0, 3, 'TMAE', 'O tempo de cada atendimento de emergência', []],
+  cri: [0, 5, 'Crítica', 'Única base da NAE: os desligamentos', []],
+  out: [0, 6, 'Outras bases', 'Queimadas, podas, solicitações, VERA, clientes', []],
+  rede: [1, 1, 'Rede', 'Liga os vãos do disjuntor até a ponta', ['gis']],
+  classe: [1, 2, 'Classe', 'T1, T2, T3 e BT. Único lugar onde é calculada', ['rede'], 'un'],
+  trecho: [1, 3, 'Trechos', 'Junta os vãos, com ativo de início e de fim', ['classe']],
+  serv: [2, 4, 'OS na rede', 'Do ativo inicial ao final, ou até o fim do ramal, com os km em T1, T2 e T3', ['os', 'trecho']],
+  nae: [2, 5, 'NAE na rede', 'Prende cada ocorrência da Crítica ao ativo e ao trecho', ['cri', 'trecho']],
+  tma: [2, 6, 'TMAE na rede', 'Prende cada atendimento ao ativo e ao trecho, com o tempo de sair, chegar e consertar', ['tmb', 'trecho']],
+  tab: [3, 3, 'Tabela única', 'Uma linha por vão e uma por ativo. Toda tela lê daqui', ['trecho', 'serv', 'nae', 'tma', 'out'], 'un', 2],
+  conf: [4, 3, 'Conferência', 'Km, classe, NAE e OS iguais em todo lugar. Não bateu, não publica', ['tab'], 'gate', 2],
+  mapa: [5, 1, 'Mapa único', 'Todas as camadas, com os botões T1, T2, T3 e BT', ['conf']], painel: [5, 2, 'Painel do alimentador e do polo', 'Indicadores, faixa, OS, inspeção e NAE', ['conf']],
+  sel: [5, 3, 'Ctrl+M e relatórios', 'Seleção, croqui, KMZ, Excel e PDF', ['conf']], xls: [5, 4, 'Excel de qualquer recorte', 'O que está filtrado no mapa vira planilha', ['conf']],
+  rank: [5, 5, 'Rankings e priorizador', 'Polo, regional, alimentador e trecho', ['conf']], busca: [5, 6, 'Busca', 'Ativo, OS, SS, cliente e coordenada', ['conf']]};
+const COL = ['Bases, só leitura', 'Rede e classe', 'OS e NAE na rede', 'Uma verdade só', 'Portão', 'Telas'];
+const TELAS = ['mapa', 'painel', 'sel', 'xls', 'rank', 'busca'];

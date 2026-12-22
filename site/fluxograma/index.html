@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"><style>
 :root{--bg:#111314;--p:#1a1e21;--fg:#e9eced;--mu:#a7b0b6;--ln:#3a4248;--ac:#f08a5d;--ok:#22c55e}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.45 "IBM Plex Sans",system-ui,"Segoe UI",sans-serif}
-main{max-width:1500px;margin:auto;padding:28px 24px 60px}a{color:var(--ac)}h1{font-size:34px;margin:6px 0 4px;letter-spacing:-.01em}h2{font-size:24px;margin:44px 0 14px}
+main{max-width:1500px;margin:auto;padding:28px 24px 60px}a{color:var(--ac)}.qd{font-size:17px;font-weight:600;border:2px solid var(--ac);border-radius:12px;padding:9px 16px;margin-left:14px;text-decoration:none;vertical-align:middle;display:inline-block}h1{font-size:34px;margin:6px 0 4px;letter-spacing:-.01em}h2{font-size:24px;margin:44px 0 14px}
 .fluxo{position:relative;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:auto repeat(6,1fr);gap:16px 52px;margin-top:20px}
 .fluxo h3{margin:0;font-size:17px;color:var(--mu);font-weight:600;position:relative;z-index:1}.fluxo .cx{position:relative;z-index:1;align-self:center}
 .fluxo svg,.mud svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
@@ -36,7 +36,7 @@ dialog{border:0;padding:0;margin:0 0 0 auto;width:min(1080px,100vw);height:100dv
 #dc ul{margin:0;padding:0;list-style:none}#dc li{padding:11px 0 11px 26px;border-top:1px solid var(--ln);position:relative}#dc li:before{content:"";position:absolute;left:4px;top:20px;width:9px;height:9px;border-radius:50%;background:var(--ok)}
 #dc .eg{background:var(--p);border-left:6px solid var(--ok);border-radius:10px;padding:14px 18px;font-size:18px}#dc .rf{background:#352b27;border:2px solid var(--ac);border-radius:14px;padding:14px 18px}.go{font:inherit;font-weight:600;color:var(--ac);background:none;border:0;padding:8px 0 0;cursor:pointer;display:block}.des{background:var(--p);border-radius:14px;padding:12px 14px;margin-bottom:22px}.des svg{width:100%;height:auto;display:block}
 @media(max-width:760px){#dc{padding:16px 16px 50px}#dc h2{font-size:26px}.st{grid-template-columns:40px 1fr}.st:before{left:19px}.st>i{width:40px;height:40px}.st .sa,.st .largo{grid-column:2}.st .sa{margin-top:16px}.st .sa:before{right:auto;left:26px;top:-18px;width:0;height:18px;border-top:0;border-left:3px solid var(--ac)}.st .se{left:50px}}
-</style></head><body><main><a href="../">ARGOS 2.1</a><h1>Fluxograma</h1>
+</style></head><body><main><a href="../">ARGOS 2.1</a><h1>Fluxograma <a class="qd" href="quadro.html">Abrir como quadro</a></h1>
 <div id="diz">Clique em qualquer caixa para abrir o passo a passo dela.</div>
 <div class="fluxo" id="f"></div>
 <h2>Quais OS entram, e com que regra</h2><div class="flt" id="fl"></div>
@@ -46,26 +46,6 @@ dialog{border:0;padding:0;margin:0 0 0 auto;width:min(1080px,100vw);height:100dv
 <h2>O que você quer mudar?</h2><div class="q" id="q"></div>
 <h2>Caminho de toda mudança</h2><div class="mud" id="m"></div>
 </main><dialog id="dg" aria-labelledby="dt"><div id="dc"></div></dialog><script src="regras.js"></script><script>
-// caixas: id: [coluna, linha, nome, o que faz, de quem depende, marca, linhas que ocupa]
-const C = {
-  gis: [0, 1, 'GIS da rede', 'Vãos, postes, chaves, trafos e subestações', []],
-  os: [0, 4, 'OS_STATUS', 'Limpeza de faixa, inspeção e manutenção', []],
-  tmb: [0, 3, 'TMAE', 'O tempo de cada atendimento de emergência', []],
-  cri: [0, 5, 'Crítica', 'Única base da NAE: os desligamentos', []],
-  out: [0, 6, 'Outras bases', 'Queimadas, podas, solicitações, VERA, clientes', []],
-  rede: [1, 1, 'Rede', 'Liga os vãos do disjuntor até a ponta', ['gis']],
-  classe: [1, 2, 'Classe', 'T1, T2, T3 e BT. Único lugar onde é calculada', ['rede'], 'un'],
-  trecho: [1, 3, 'Trechos', 'Junta os vãos, com ativo de início e de fim', ['classe']],
-  serv: [2, 4, 'OS na rede', 'Do ativo inicial ao final, ou até o fim do ramal, com os km em T1, T2 e T3', ['os', 'trecho']],
-  nae: [2, 5, 'NAE na rede', 'Prende cada ocorrência da Crítica ao ativo e ao trecho', ['cri', 'trecho']],
-  tma: [2, 6, 'TMAE na rede', 'Prende cada atendimento ao ativo e ao trecho, com o tempo de sair, chegar e consertar', ['tmb', 'trecho']],
-  tab: [3, 3, 'Tabela única', 'Uma linha por vão e uma por ativo. Toda tela lê daqui', ['trecho', 'serv', 'nae', 'tma', 'out'], 'un', 2],
-  conf: [4, 3, 'Conferência', 'Km, classe, NAE e OS iguais em todo lugar. Não bateu, não publica', ['tab'], 'gate', 2],
-  mapa: [5, 1, 'Mapa único', 'Todas as camadas, com os botões T1, T2, T3 e BT', ['conf']], painel: [5, 2, 'Painel do alimentador e do polo', 'Indicadores, faixa, OS, inspeção e NAE', ['conf']],
-  sel: [5, 3, 'Ctrl+M e relatórios', 'Seleção, croqui, KMZ, Excel e PDF', ['conf']], xls: [5, 4, 'Excel de qualquer recorte', 'O que está filtrado no mapa vira planilha', ['conf']],
-  rank: [5, 5, 'Rankings e priorizador', 'Polo, regional, alimentador e trecho', ['conf']], busca: [5, 6, 'Busca', 'Ativo, OS, SS, cliente e coordenada', ['conf']]};
-const COL = ['Bases, só leitura', 'Rede e classe', 'OS e NAE na rede', 'Uma verdade só', 'Portão', 'Telas'];
-const TELAS = ['mapa', 'painel', 'sel', 'xls', 'rank', 'busca'];
 const f = document.getElementById('f'), diz = document.getElementById('diz'), NS = 'http://www.w3.org/2000/svg';
 f.innerHTML = '<svg></svg>' + COL.map((t, i) => `<h3 style="grid-area:1/${i + 1}">${t}</h3>` + Object.entries(C).filter(([, c]) => c[0] === i).map(([k, c]) => `<button class="cx ${c[5] || ''}" id="${k}" style="grid-area:${c[1] + 1}/${i + 1}/span ${c[6] || 1}"><b>${c[2]}</b><span>${c[3]}</span><em>Ver passo a passo</em></button>`).join('')).join('');
 const abaixo = k => { const r = new Set(), p = [k]; while (p.length) { const x = p.pop(); for (const y in C) if (C[y][4].includes(x) && !r.has(y)) { r.add(y); p.push(y); } } return r; };
@@ -152,7 +132,7 @@ const O = {
 // a NAE tem base e caminho próprios
 const NA = {
   n1: [1, 2, 'Crítica', 'Única base da NAE. Todos os meses, e passo repetido conta uma vez', []],
-  n2: [2, 2, 'Só vegetação', 'Causa Meio Ambiente, com Árvore ou Eucalipto', ['n1'], 'gate'],
+  n2: [2, 2, 'Só vegetação', 'Causa Meio Ambiente, com Árvore ou Eucalipto, na média tensão', ['n1'], 'gate'],
   n3: [3, 2, 'Acha o ativo', 'Pelo número. Sem número, pela coordenada, com o aviso de aproximada', ['n2']],
   n4: [4, 1, 'Disjuntor', 'Conta no T1', ['n3']], n5: [4, 2, 'Religador ou fusível', 'Conta no trecho que ele abre', ['n3']], n6: [4, 3, 'Trafo e outros', 'Conta no trecho onde está ligado', ['n3']],
   n7: [5, 2, 'NAE do trecho', 'Soma de todos os ativos dele, com CHI, DEC e FEC', ['n4', 'n5', 'n6'], 'un']};
