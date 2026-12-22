@@ -9,7 +9,7 @@ RE_FINAL = re.compile(r"(?:FINAL|FIM)\s+D[OAE]S?\s+(?:RA[MN]+[AE]L|RAMAIS|REDE|L
 RE_KM = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:KM|QUIL[OÔ]METROS?)"); RE_M = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:M|MTS?|METROS)\b(?!\s+(?:DE|DA)\s+LARGURA)")
 RE_COD = re.compile(r"(?<![\d/])(?<!LD)(?<!AL)(?<!PS)(\d{6,10})(?![\d/])|(?<!\d)(\d{3}R\d{3}|\d[A-Z0-9]{3}RL\d{3})(?!\d)"); RE_SE = re.compile(r"\d{3}R\d{3}|\d[A-Z0-9]{3}RL\d{3}")      # o segundo é o religador da subestação
 RE_NAO = re.compile(r"(OBRA|O\.S\.?|OS|N[º°O]\.?|GPS:?|SS|PROTOCOLO|DESLIGAMENTO|PROGRAMADO)\s*[:\-]?\s*$")
-RE_PARCIAL = re.compile(r"ESPELHO|PAGAMENTO|MEDICAO|CONTABILIZA|PARCIAL|REFERENTE A OS|B\.I"); RE_MAE = re.compile(r"((?:ETO|DLP|LLE|ENC)-[A-Z0-9-]+)\s*0*(\d{1,6})\s*/\s*(\d{4})"); RE_ACERTO = re.compile(r"REAJUSTE|DIVERGENCIA\s+DE\s+PAGAMENTO"); RE_ATE = re.compile(r"\bATE\b")
+RE_PARCIAL = re.compile(r"ESPELHO|PAGAMENTO|MEDICAO|CONTABILIZA|PARCIAL|REFERENTE A OS|B\.I"); RE_MAE = re.compile(r"\b((?:ETO|DLP|LLE|ENC)[- ][A-Z]{2,4}[- ][A-Z0-9]{2,6}|(?:ETO|DLP|LLE|ENC)-[A-Z0-9-]+)\s*0*(\d{1,6})\s*[/-]\s*(\d{4})"); RE_ACERTO = re.compile(r"REAJUSTE|DIVERGENCIA\s+DE\s+PAGAMENTO"); RE_ATE = re.compile(r"\bATE\b"); RE_POSTE = re.compile(r"FIM\s+DE\s+LINHA\s*\(?\s*POSTE\s+(\d{4,9})"); RE_OS = re.compile(r"\bO\.?\s?S\.?\s*0*(\d{1,6})\s*[/-]\s*(20\d{2})")
 CHAVES = ("FU", "CF", "FR", "RD", "IS", "CT")
 sem0 = lambda s: (re.sub(r"[^0-9A-Z]", "", str(s or "").upper()).lstrip("0") or "0") if re.sub(r"[^0-9A-Z]", "", str(s or "").upper()).isdigit() else re.sub(r"[^0-9A-Z]", "", str(s or "").upper())
 
@@ -38,6 +38,8 @@ class Achador:
             if R.n1[s] != R.n2[s]: self.sai[(R.al[s], R.up[s])].append(s)
         for n, ps in R.postes_no.items():
             for p in ps: self.no_poste[p].add(n)
+        T0 = cKDTree(np.array([R.xy[n] for n in ns])); self.na = collections.defaultdict(set)
+        for i, j in T0.query_pairs(.05): self.na[ns[i]].add(ns[j]); self.na[ns[j]].add(ns[i])      # os dois lados da chave aberta ficam no mesmo ponto
         self.nome = {sem0(n): n for n in R.chave}; self.abre = {}
         for s in R.ordem:                                          # primeiro vão depois de cada chave
             if R.disp[s]: self.abre.setdefault(R.disp[s], s)
@@ -47,19 +49,19 @@ class Achador:
         return [s for s in ss if self.R.blo[s] == bloco] or ss if bloco else ss
 
     def abaixo(self, ini, mesmo_bloco=False):
-        R, out, p = self.R, set(), list(ini)
+        R, out, p = self.R, set(), list(ini); d0 = min((R.dist[s] - R.m[s] for s in p), default=0); faca = lambda f: R.chave.get(R.blo[f], {}).get("tipo") in ("RD", "CF", "CT")
         while p:
             s = p.pop()
             if s in out: continue
-            out.add(s); p.extend(f for f in R.filhos[s] if not mesmo_bloco or R.blo[f] == R.blo[s])
+            out.add(s); p.extend(f for f in R.filhos[s] if not mesmo_bloco or R.blo[f] == R.blo[s] or R.dist[s] - d0 <= 15 and faca(f))
         return out
 
     def certo(self, k, al):
         """Código de hoje. O ativo trocado mantém o final do número (fusível 03 que virou religador 33, trafo 57 que virou 53): se o da OS não existe mais,
         ou se a chave ficou aberta no cadastro ao lado da nova, vale o de mesmo final no alimentador. Com mais de um em lugares diferentes, não adivinha."""
-        C = self.R.chave; nome = self.nome.get(k); velha = nome and C[nome]["aberta"]
+        C = self.R.chave; nome = self.nome.get(k); velha = nome and C[nome]["aberta"] and C[nome]["tipo"] != "RD"      # religador aberto é ligação de verdade entre alimentadores, não é chave trocada
         if not k.isdigit() or len(k) < 9 or k in self.num and not velha: return k
-        z = k.zfill(10); q = [i for i in self.fim8.get((al, z[0] == "5", z[-8:]), ()) if i != k]; ch = lambda i: C.get(self.nome.get(i))
+        z = k.zfill(10); q = [i for x in dict.fromkeys([al] + re.split(r"\s*,\s*", velha and C[nome]["al"] or al)) for i in self.fim8.get((x, z[0] == "5", z[-8:]), ()) if i != k]; q = list(dict.fromkeys(q)); ch = lambda i: C.get(self.nome.get(i))
         if velha: q = [i for i in q if ch(i) and not ch(i)["aberta"] and math.dist(ch(i)["xy"], C[nome]["xy"]) < 30]
         q = [i for i in q if i == "3" + k] or [i for i in q if ch(i) and not ch(i)["aberta"]] or q
         if len(q) > 1 and all(ch(i) and math.dist(ch(i)["xy"], ch(q[0])["xy"]) < 60 for i in q): q = [min(q, key=lambda i: (("RD", "FR", "FU", "IS", "CF", "CT").index(ch(i)["tipo"]) if ch(i)["tipo"] in CHAVES else 9, i))]      # religador e as facas dele têm o mesmo final
@@ -67,9 +69,16 @@ class Achador:
 
     def ativo(self, k, al):
         k = self.certo(k, al); cs = self.num.get(k)
-        if not cs: return (self.R.fonte[al][0], "DJ", None, False, al) if RE_SE.fullmatch(k) and al in self.R.fonte else None      # religador da subestação que não está no GIS: é a saída do alimentador
+        if not cs: return self.da_se(k, al) if RE_SE.fullmatch(k) and al in self.R.fonte else None
         n, tipo, a, aberta, nome = sorted(cs, key=lambda c: (c[2] != al, not self.sai.get((c[2], c[0])), c[0]))[0]; ali = [x for x, _ in collections.Counter(self.R.al[s] for s in self.R.adj.get(n, ())).most_common()]
         a = al if al in ali else next((x.strip() for x in (a or "").split(",") if x.strip() in ali), ali[0] if ali else al); return n, tipo, self.bloco(n, nome, a) if tipo in CHAVES else None, aberta, a
+
+    def da_se(self, k, al):
+        """Religador de dentro da subestação, que não está no GIS. Se ela é a do alimentador, é a saída dele; se é outra, o ponto da rede dele mais perto de onde saem os alimentadores dela, até 2 km."""
+        R = self.R; dela = [a for a in R.fonte if (a[4:7] == k[-3:] if k[3] == "R" else R.se_al.get(a) == k[:4])]
+        if al in dela or not dela: return R.fonte[al][0], "DJ", None, False, al
+        P = [R.xy[R.fonte[a][0]] for a in dela if R.fonte[a][0] in R.xy]; d, n = min(((math.dist(R.xy[R.n2[s] if R.up[s] == R.n1[s] else R.n1[s]], p), R.n2[s] if R.up[s] == R.n1[s] else R.n1[s]) for s in R.por_al[al] for p in P), default=(9e9, None))
+        return (n, "SE", None, False, al) if d <= 2000 else None
 
     def bloco(self, n, nome, al):
         """Ramo que a chave alimenta: o dela; senão o da chave do mesmo conjunto (a by-pass e o religador têm o mesmo final de número)."""
@@ -90,6 +99,22 @@ class Achador:
         chega = lambda n: next((s for s in R.adj.get(n, ()) if R.al[s] == al and R.up[s] != n), None); ca, cb = self.subida(chega(a)), self.subida(chega(b))
         if ca and cb and R.up[ca[-1]] != R.up[cb[-1]]: return None
         return sorted(set(ca) ^ set(cb))
+
+    def cruza(self, a, b):
+        """Menor caminho entre dois pontos passando pelas chaves abertas."""
+        import heapq
+        R = self.R; h, veio, i = [(0.0, 0, a, None, None)], {}, 1
+        while h:
+            d, _, n, s, p = heapq.heappop(h)
+            if n in veio: continue
+            veio[n] = s, p
+            if n == b:
+                o = []
+                while n is not None: s, n = veio[n]; o += [s] if s is not None else []
+                return sorted(o)
+            if d > 250000: return None
+            for s in R.adj.get(n, ()): heapq.heappush(h, (d + R.m[s], i, R.n2[s] if R.n1[s] == n else R.n1[s], s, n)); i += 1
+            for m in self.na.get(n, ()): heapq.heappush(h, (d, i, m, None, n)); i += 1
 
     def perto(self, base, metros, ja=()):
         R, out, soma = self.R, [], sum(self.R.m[s] for s in ja)
@@ -123,12 +148,12 @@ class Achador:
             k = self.certo(sem0(x[1] or x[2]), al); a = self.ativo(k, al)
             if not a: falta.append(x.start())
             elif k not in vis: vis.add(k); cods.append((k, a, x.start()))
-        tri = bool(re.search(r"TODA\s+(?:A\s+)?REDE\s+TRIF", desc)); f = RE_FINAL.search(desc); at = f or RE_ATE.search(desc); corte = at.start() if at else len(desc); antes, depois = ([(k, a) for k, a, p in cods if (p < corte) == q] for q in (True, False))
+        tri = bool(re.search(r"TODA\s+(?:A\s+)?REDE\s+TRIF", desc)); fp = RE_POSTE.search(desc); fp = fp and next((n for n in sorted(self.no_poste.get(fp[1], ())) if any(R.al[s] == al for s in R.adj.get(n, ()))), None); f = RE_FINAL.search(desc) if fp is None else None; at = f or RE_ATE.search(desc); corte = at.start() if at else len(desc); antes, depois = ([(k, a) for k, a, p in cods if (p < corte) == q] for q in (True, False)); depois += [("poste " + RE_POSTE.search(desc)[1], (fp, "PO", None, False, al))] if fp is not None else []
         pelo = [(sem0(elemento), elem)] if elem else [(al, (R.fonte[al][0], "DJ", None, False, al))] if elemento == al and al in R.fonte else []; poste = [(estrutura, (en, "PO", None, False, next((R.al[s] for s in R.adj.get(en, ()) if R.al[s] == al), next((R.al[s] for s in R.adj.get(en, ())), al))))] if en is not None else []; chute = False
         if f: ini = antes or any(p < corte for p in falta) and elem and pelo or depois[:1] or elem and pelo or poste
-        elif antes or not depois: ini = antes + depois or elem and pelo or poste
+        elif (antes or not depois) and not (falta and cods and falta[0] < cods[0][2] and re.search(r"\bENTRE\b.{0,20}$", desc[:falta[0]])): ini = antes + depois or elem and pelo or poste
         else:                                                      # a OS diz até onde foi, mas o começo não está no GIS: vale o ELEMENTO e, sem ele, o poste. A chave final nunca vira começo
-            c = [x for x in pelo if x[0] not in vis] or poste; chute = True; ini = c + depois if c else []
+            depois = antes + depois; c = [x for x in pelo if self.certo(x[0], al) not in vis] or poste; chute = True; ini = c + depois if c else []
         if not ini and depois: return [], "sem localização", km, None, ", ".join(k for k, _ in depois), ["o ativo inicial da OS não existe no GIS"]
         if not ini: return [], "sem localização", km, None, None, ["nenhum ativo da OS existe no GIS"]
         if f:
@@ -146,6 +171,9 @@ class Achador:
             out = set()
             for k, a in ini[1:]: out |= set(self.entre(n0, a[0], a0) or (self.entre(n0, a[0], a[4]) if a[4] != a0 else None) or ())
             fim = ", ".join(k for k, _ in ini[1:])
+            if met and len(ini) == 2 and not .8 <= sum(R.m[s] for s in out) / met <= 1.25:      # não bate: tenta passar pela chave aberta, pelos dois lados de cada chave
+                l = lambda k, a: {a[0]} | {c[0] for c in self.num.get(k, ()) if c[3]}; q = [x for x in (self.cruza(i, j) for i in l(*ini[0]) for j in l(*ini[1])) if x and .8 <= sum(R.m[s] for s in x) / met <= 1.25]
+                if q: return min(q, key=lambda x: abs(sum(R.m[s] for s in x) - met)), "do ativo inicial ao final, passando pela chave aberta", km, k0, fim, av
             if not out: return (self.perto(self.abaixo(self.saidas(n0, b0, a0)), met), "do ativo até completar os km", km, k0, None, ["o ativo final está em outra rede"]) if met else ([], "sem localização", km, k0, fim, ["ativos em redes separadas"])
             como = "do ativo inicial ao final"
             if met and sum(R.m[s] for s in out) < .67 * met:       # "toda a rede": completa só com o que fica entre o inicial e o final
@@ -154,7 +182,7 @@ class Achador:
                 ex = self.perto(self.trifasicos(n0, base) if tri else base, met, out); out |= set(ex); como += ", com os ramais do meio" if ex else ""
             if chute and met and not .5 <= sum(R.m[s] for s in out) / met <= 2: return [], "sem localização", km, k0, fim, ["o ativo inicial da OS não existe no GIS, e os km não batem com o caminho a partir do " + ("elemento" if c[0][0] != estrutura else "poste")]
             return sorted(out), como, km, k0, fim, av
-        if met: return self.perto(self.abaixo(self.saidas(n0, b0, a0)), met), "do ativo até completar os km", km, k0, None, av
+        if met: b = self.abaixo(self.saidas(n0, b0, a0)); t = self.perto(self.trifasicos(n0, b), met) if tri else []; return t + self.perto(b, met, t), "do ativo até completar os km", km, k0, None, av
         return sorted(self.abaixo(self.saidas(n0, b0, a0), True)), "do ativo até a próxima chave", km, k0, None, av
 
 
@@ -183,12 +211,12 @@ def faixa(R, A, d, X):
         if insp and not str(r.NUM_OBRA or "").strip("0. "): continue
         dia = data_do_servico(r.INICIO_EXEC, r.FIM_EXEC, r.DATA_CRIACAO, F["fechamento_em_lote_dias"]) if ex else None
         if ex and (not dia or dia.year < F["desde"]): continue
-        eq = r.num.split(" ")[0]; mae = [f"{x[1]} {int(x[2]):06d}/{x[3]}" for x in RE_MAE.finditer(u)] if RE_PARCIAL.search(u) else []
+        eq = r.num.split(" ")[0]; mae = [f"{x[1].replace(' ', '-')} {int(x[2]):06d}/{x[3]}" for x in RE_MAE.finditer(u)] + [f"{eq} {int(x[1]):06d}/{x[2]}" for x in RE_OS.finditer(u)] if RE_PARCIAL.search(u) else []      # sem a sigla da equipe, é a da própria OS
         al = r.ALIMENTADOR or ""; al = al if al in als else next((x for x in re.findall(r"\b[AL][LD]\d{8}\b", u) if x in als), al)      # a OS traz a subestação no lugar do alimentador: vale o que está no texto
         L.append(dict(os=r.num, eq=eq, al=al, dia=dia, criada=r.DATA_CRIACAO.date() if r.DATA_CRIACAO == r.DATA_CRIACAO else None, sit="feita" if ex and eq in F["equipes"] else "outra equipe" if ex else "pendente" if "REPROGRAM" in r.SITUACAO else "criada",
-                      mae=mae, u=u, el=r.ELEMENTO or "", es=r.ESTRUTURA or "", ponto=insp))
+                      mae=mae, u=u, el=r.ELEMENTO or "", es=r.ESTRUTURA or "", ponto=insp or "VEGETACAO >" in u and not RE_KM.search(u)))
     por = {o["os"]: o for o in L}
-    for o in L: o["mae"] = next((x for x in o["mae"] if x in por and x != o["os"]), None)      # OS de pagamento ou medição fica dentro da principal, se a principal existe
+    for o in L: o["mae"] = next((x for x in o["mae"] if x in por and x != o["os"] and str(por[x]["criada"]) <= str(o["criada"]) and (por[x]["al"] == o["al"] or x.split(" ")[0] != o["eq"] or RE_MAE.search(o["u"]))), None)      # OS de pagamento ou medição fica dentro da principal, se a principal existe
     for o in L:                                                    # duas que citam uma à outra: a mais antiga é a principal
         c = [o["os"]]
         while (m := por[c[-1]]["mae"]) and m not in c: c.append(m)
@@ -201,7 +229,7 @@ def faixa(R, A, d, X):
         k = collections.Counter()
         for s in o["vaos"]: k[R.classe[s]] += R.m[s]
         o["m"] = {c: round(v) for c, v in k.items()}; o["km_rede"] = round(sum(k.values()) / 1000, 2)
-        if o["km"] and o["vaos"] and not .5 <= o["km_rede"] / o["km"] <= 2: o["av"].append(("Revisar: a OS diz %s km e a rede deu %s" % (o["km"], o["km_rede"])).replace(".", ","))
+        if o["km"] and not o["mae"] and not .5 <= o["km_rede"] / o["km"] <= 2: o["av"].append(("Revisar: a OS diz %s km e a rede deu %s" % (o["km"], o["km_rede"])).replace(".", ","))
         del o["u"], o["el"], o["es"]
     ult = [None] * R.N                                             # última limpeza de cada vão
     for i, o in enumerate(L):
@@ -262,7 +290,7 @@ def departamento(exe, tipo, eq, desc):
 
 def executadas(R, A, d, X, ja=()):
     """Manutenção feita (MC, MP e DMSL) no ativo onde foi feita. OS espelho conta uma vez. Limpeza de faixa e o que já está na inspeção (ja) ficam na camada deles."""
-    t = d.DESCESQUEMA.fillna(""); q = d[(d.SITUACAO == "EXECUTADA") & (t.str.match(r"^M[CP] - ") | t.str.upper().str.startswith("DMSL - ") & ~t.str.upper().str.contains("COMISSIONAMENTO")) & ~t.isin(X["faixa"]["esquemas"])]; L, vis, onde = [], set(), {}; par = collections.defaultdict(set)
+    t = d.DESCESQUEMA.fillna(""); q = d[(d.SITUACAO == "EXECUTADA") & (t.str.match(r"^M[CP] - ") | t.str.upper().str.startswith("DMSL - ") & ~t.str.upper().str.contains("COMISSIONAMENTO")) & ~t.isin(X["faixa"]["esquemas"])]; L, vis, onde = [], set(), {}; par = collections.defaultdict(list)
     for r in q.itertuples():
         dia = r.FIM_EXEC if r.FIM_EXEC == r.FIM_EXEC else r.INICIO_EXEC
         if dia != dia or dia.year < 2022: continue
@@ -270,9 +298,9 @@ def executadas(R, A, d, X, ja=()):
         desc = r.DESCRICAO_OS or ""; k = (r.DESCESQUEMA, r.ESTRUTURA or r.ELEMENTO, dia.date(), desc)
         if desc and k in vis: continue
         if k[1] and r.INICIO_EXEC == r.INICIO_EXEC and r.FIM_EXEC == r.FIM_EXEC and (r.INICIO_EXEC.time(), r.FIM_EXEC.time()) != (dt.time(), dt.time()):      # a distribuidora e a contratada escrevem a mesma OS de jeitos diferentes: vale tipo, ativo, início e fim até o segundo
-            eqs = par[k[0], k[1], r.INICIO_EXEC, r.FIM_EXEC]; eq = r.num.split(" ")[0]
-            if eqs and eq not in eqs: continue
-            eqs.add(eq)
+            eqs = par[k[0], k[1], r.INICIO_EXEC, r.FIM_EXEC]; eq = r.num.split(" ")[0]; ids = set(re.findall(r"\b\d{7,9}\b", desc))
+            if any(e != eq and not (ids and i and not ids & i) for e, i in eqs): continue      # textos que citam postes ou SS diferentes são serviços diferentes
+            eqs.append((eq, ids))
         vis.add(k); p = (r.ALIMENTADOR or "", r.ELEMENTO or "", r.ESTRUTURA or "")
         if p not in onde: v = A.acha(p[0], "", p[1], p[2], True)[0]; no = no_do(R, A, p, v) if v else None; onde[p] = (vao_do(R, A, p[0], no, p[1]), no) if v else None
         o = onde[p]; L.append((r.num, r.DESCESQUEMA.strip(), departamento(r.EQUIPE_EXECUTORA, r.DESCESQUEMA, r.num.split(" ")[0], desc), dia.date(), p[0], o[0] if o else None, o[1] if o else None, p[1]))

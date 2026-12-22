@@ -75,12 +75,15 @@ def tudo(R, IN, ULTI, GE, MA, NA, QU, pasta, ano=None):
     def soma(tt, no, al, ch):
         if no is None: return
         k = tt.setdefault((ponto(R, no), al), {}); k[ch] = k.get(ch, 0) + 1
+    dono = {}
+    for o in sorted((o for o in IN if o["dia"]), key=lambda o: (o["dia"], o["os"])):
+        for s in o["vaos"]: dono.setdefault((o["dia"].year, s), o["os"])      # vão inspecionado duas vezes no ano conta na primeira
     for i, o in enumerate(IN):                                    # inspeções: de quem é o vão, senão do alimentador da OS
         als = {R.al[s] for s in o["vaos"]} or {o["al"]}
         for al in als:
             v = [s for s in o["vaos"] if R.al[s] == al]; k = collections.Counter(); tr = collections.Counter()
             for s in v: k[R.classe[s]] += R.m[s]; tr[R.trecho[s] + 1] += R.m[s]
-            S[al]["ins"].append([o["os"], tipo(o["tipo"]), d8(o["dia"]), d8(o["criada"]), [round(k[c]) for c in (1, 2, 3)], of(o["ini"]), pontas(R, dict(vaos=v)) if v and o["insp"] else [], PA.vale(R, collections.Counter({t - 1: v for t, v in tr.items()})), o["como"] if not v or o["como"] == "alimentador inteiro" else ""])
+            S[al]["ins"].append([o["os"], tipo(o["tipo"]), d8(o["dia"]), d8(o["criada"]), [round(k[c]) for c in (1, 2, 3)], of(o["ini"]), pontas(R, dict(vaos=v)) if v and o["insp"] else [], PA.vale(R, collections.Counter({t - 1: v for t, v in tr.items()})), o["como"] if not v or o["como"] == "alimentador inteiro" else "", [round(sum(R.m[s] for s in v if R.classe[s] == c and o["dia"] and dono[o["dia"].year, s] == o["os"])) for c in (1, 2, 3)]])
     for o in GE:
         s = o["vao"]; al = R.al[s] if s is not None else o["al"]; no = o["no"]; t = R.trecho[s] if s is not None else None; c = R.classe[s] if s is not None else 0
         rd = al in rede; S[al]["ger"].append([o["os"], tipo(o["tipo"]), SIT[o["sit"]], d8(o["dia"]), d8(o["lim"]), IN[o["insp"]]["os"], d8(IN[o["insp"]]["dia"]), pt(al, o["el"], no, t)]); res["ger"]["%d%s" % (c, SIT[o["sit"]])] += rd; soma(tg, no, al, "%d%s" % (c, SIT[o["sit"]]))

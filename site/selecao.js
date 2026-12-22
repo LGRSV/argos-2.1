@@ -1,7 +1,7 @@
 // Do recorte da rede para o que as saídas precisam (croqui, relatório, KMZ, Excel e texto da OS). Só contas, sem tela.
 import {comum, soma, tem, tira, metros} from './rede.js';
 import {zip} from './xlsx.js';
-const FASE = {3: 'Trifásico', 2: 'Bifásico', 1: 'Monofásico'}, TIPO = {RL: 'Religador', RO: 'Religador', FU: 'Fusível', FR: 'Fusível religador', CF: 'Chave faca', CT: 'Chave tripolar', IS: 'Interruptora', TR: 'Transformador', Un: 'Chave'};
+const FASE = {3: 'Trifásico', 2: 'Bifásico', 1: 'Monofásico'}, TIPO = {RL: 'Religador', RO: 'Religador', FU: 'Fusível', FR: 'Fusível religador', CF: 'Chave faca', CT: 'Chave tripolar', IS: 'Interruptora', TR: 'Transformador', RG: 'Regulador', BC: 'Banco de capacitor', RT: 'Reator', Un: 'Chave'};
 // R rede; d arquivo al/; at lista de ativos; A {cod, se, polo, reg}; rec recorte; marca {leve, pesada} recortes; pontas [{i, d}] do ponto a ponto; prazo meses por classe
 export function descreve(R, d, at, A, rec, marca = {}, pontas = null, prazo = {1: 36, 2: 48, 3: 60}, extra = {}) {
   const idx = new Map(d.tr.map(t => [t[0], t])), vaos = [...rec.keys()].sort((a, b) => R.dist[a] - R.dist[b]); if (!vaos.length) return null;

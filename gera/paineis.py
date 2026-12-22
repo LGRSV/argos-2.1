@@ -61,13 +61,12 @@ def vale(R, k):
 
 
 def repetidas(R, FX):
-    """Duas OS no mesmo lugar e no mesmo ano: os metros valem só na primeira. Devolve os metros novos de cada OS, por classe, e de que OS são os repetidos."""
+    """Duas OS no mesmo lugar e no mesmo ano (ou as duas criadas, ou as duas pendentes): os metros valem só na primeira. Devolve os metros novos de cada OS, por classe, e de que OS são os repetidos."""
     dono, novos, rep = {}, {}, {}
     for o in sorted(FX, key=lambda o: (str(o["dia"] or "9999"), o["os"])):
         k, r = collections.Counter(), collections.Counter()
         for s in o["vaos"]:
-            if o["sit"] != "feita": k[R.classe[s]] += R.m[s]; continue
-            d = dono.setdefault((o["dia"].year, s), o["os"])
+            d = dono.setdefault((o["dia"].year if o["sit"] == "feita" else o["sit"], s), o["os"])
             if d == o["os"]: k[R.classe[s]] += R.m[s]
             else: r[d] += R.m[s]
         novos[o["os"]] = [round(k[c]) for c in (1, 2, 3)]
