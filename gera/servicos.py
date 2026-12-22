@@ -4,7 +4,7 @@ manutenção 3D25 = classe 3, DCMD, 2025; gerada 3V = classe 3, vencida; NAE 3n0
 import collections, json, os, re
 import gis as G, mapa as M, paineis as PA
 
-DEP = {"DCMD": "D", "DEOP": "O", "DMSL": "S"}; SIT = {"vencida": "V", "a fazer": "P", "no prazo": "E", "fora do prazo": "F"}
+DEP = {"DCMD": "D", "DEOP": "O", "DMSL": "S"}; SIT = {"vencida": "V", "a fazer": "P", "no prazo": "E", "fora do prazo": "F", "sem prazo": "S"}
 
 SIGLA = set("MT BT AT RD RDR RDU LD LT SE LM LV LE EED LDAT SIGFI TAP NR ETO MC MP DMSL PCB´S KV DJ RR NS".split())
 AC = dict(ARVORE="árvore", SUBSTITUICAO="substituição", MANUTENCAO="manutenção", INSTALACAO="instalação", CONEXAO="conexão", PENDENCIA="pendência", FORCA="força", MUTUO="mútuo", RELE="relé", NOTIFICACAO="notificação", CONSTRUCAO="construção", INSPECAO="inspeção", MEDIO="médio", TERMOGRAFICA="termográfica", DISTR="distribuição", A="a")

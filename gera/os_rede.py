@@ -7,35 +7,42 @@ import gis as G
 
 RE_FINAL = re.compile(r"(?:FINAL|FIM)\s+D[OAE]S?\s+(?:RA[MN]+[AE]L|RAMAIS|REDE|LINHA|TRECHO|CIRCUITO|ALIMENTADOR)|ATE\s+(?:O|A)?\s*(?:FINAL|FIM)\b(?!\s+D[AO]\s+(?:CHAVE|RELIGADOR|TRAFO|TRANSFORMADOR))")
 RE_KM = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:KM|QUIL[OÔ]METROS?)"); RE_M = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:M|MTS?|METROS)\b(?!\s+(?:DE|DA)\s+LARGURA)")
-RE_COD = re.compile(r"(?<![\d/])(\d{6,10}|4[1-4]\dR\d{3})(?![\d/])"); RE_NAO = re.compile(r"(OBRA|O\.S\.?|OS|N[º°O]\.?|GPS:?|SS|PROTOCOLO|DESLIGAMENTO|PROGRAMADO)\s*[:\-]?\s*$")
-RE_PARCIAL = re.compile(r"PAGAMENTO\s+PARCIAL|OS\s+(?:ESPELHO|PARCIAL)|MEDICAO\s+PARCIAL"); RE_MAE = re.compile(r"((?:ETO|DLP|LLE|ENC)-[A-Z0-9-]+)\s+(\d{6}/\d{4})")
+RE_COD = re.compile(r"(?<![\d/])(?<!LD)(?<!AL)(?<!PS)(\d{6,10})(?![\d/])|(?<!\d)(\d{3}R\d{3}|\d[A-Z0-9]{3}RL\d{3})(?!\d)"); RE_SE = re.compile(r"\d{3}R\d{3}|\d[A-Z0-9]{3}RL\d{3}")      # o segundo é o religador da subestação
+RE_NAO = re.compile(r"(OBRA|O\.S\.?|OS|N[º°O]\.?|GPS:?|SS|PROTOCOLO|DESLIGAMENTO|PROGRAMADO)\s*[:\-]?\s*$")
+RE_PARCIAL = re.compile(r"ESPELHO|PAGAMENTO|MEDICAO|CONTABILIZA|PARCIAL|REFERENTE A OS|B\.I"); RE_MAE = re.compile(r"((?:ETO|DLP|LLE|ENC)-[A-Z0-9-]+)\s*0*(\d{1,6})\s*/\s*(\d{4})"); RE_ACERTO = re.compile(r"REAJUSTE|DIVERGENCIA\s+DE\s+PAGAMENTO"); RE_ATE = re.compile(r"\bATE\b")
 CHAVES = ("FU", "CF", "FR", "RD", "IS", "CT")
 sem0 = lambda s: (re.sub(r"[^0-9A-Z]", "", str(s or "").upper()).lstrip("0") or "0") if re.sub(r"[^0-9A-Z]", "", str(s or "").upper()).isdigit() else re.sub(r"[^0-9A-Z]", "", str(s or "").upper())
+
+
+def especiais():
+    """Reguladores, capacitores e reatores do GIS: (código, número, alimentador, (x, y), tipo). Só servem para achar o lugar do serviço."""
+    c = G.base("rede_gsa_complementares.gpkg"); return [(i, n, al or "", G.geom(g)[0][0], tipo) for t, tipo in (("reguladores", "RG"), ("regulacao_banco_capacitor", "BC"), ("regulacao_reatores", "RT")) for i, n, al, g in c.execute('select Id, Name, Alimentador, geom from "%s" where Estado<>\'Removed\'' % t) if g and n]
 
 
 class Achador:
     """Anda na rede. Só desce, nunca sobe em direção à subestação, e nunca passa do ativo final."""
 
     def __init__(self, R, trafos):
-        self.R = R; self.num, self.id = collections.defaultdict(list), {}; self.sai = collections.defaultdict(list); self.no_poste = collections.defaultdict(set)
+        self.R = R; self.num, self.id, self.fim8 = collections.defaultdict(list), {}, collections.defaultdict(list); self.sai = collections.defaultdict(list); self.no_poste = collections.defaultdict(set)
         from scipy.spatial import cKDTree
-        ns = list(R.adj); T = cKDTree(np.array([R.xy[n] for n in ns])); d, k = T.query(np.array([t[5] for t in trafos]), distance_upper_bound=30)
+        L = [(t[0], t[1], t[2], t[5], "TR") for t in trafos] + especiais(); ns = list(R.adj); T = cKDTree(np.array([R.xy[n] for n in ns])); d, k = T.query(np.array([t[3] for t in L]), distance_upper_bound=30)
         for n, c in R.chave.items():
             self.id[str(c["id"])] = c["no"]                        # a chave aberta tem dois lados, um em cada alimentador
             for no in {c["no"]} | ({ns[i] for i in T.query_ball_point(c["xy"], 15)} if c["aberta"] else set()):
                 for al in {R.al[s] for s in R.adj.get(no, ())} or {c["al"]}: self.num[sem0(n)].append((no, c["tipo"], al, c["aberta"], n))
-        for t, dd, kk in zip(trafos, d, k):
-            if dd <= 30: self.num[sem0(t[1])].append((ns[kk], "TR", t[2], False, t[1])); self.id[str(t[0])] = ns[kk]
+            for al in re.split(r"\s*,\s*", c["al"] or ""): self.fim8[al, False, n.zfill(10)[-8:]].append(sem0(n))
+        for (i, n, al, _, tipo), dd, kk in zip(L, d, k):
+            if dd <= 30: self.num[sem0(n)].append((ns[kk], tipo, al, False, n)); self.id[str(i)] = ns[kk]; self.fim8[al, True, n.zfill(10)[-8:]].append(sem0(n))
         for s in range(R.N):
             if R.n1[s] != R.n2[s]: self.sai[(R.al[s], R.up[s])].append(s)
         for n, ps in R.postes_no.items():
             for p in ps: self.no_poste[p].add(n)
-        self.raiz_ponte = {(a, n): rs for (a, n), rs in R.ponte.items()}; self.nome = {sem0(n): n for n in R.chave}; self.abre = {}
+        self.nome = {sem0(n): n for n in R.chave}; self.abre = {}
         for s in R.ordem:                                          # primeiro vão depois de cada chave
             if R.disp[s]: self.abre.setdefault(R.disp[s], s)
 
     def saidas(self, n, bloco, al):
-        ss = list(self.sai.get((al, n), ())); [ss.extend(self.sai.get((al, r), ())) for r in self.raiz_ponte.get((al, n), ())]
+        ss = list(self.sai.get((al, n), ()))
         return [s for s in ss if self.R.blo[s] == bloco] or ss if bloco else ss
 
     def abaixo(self, ini, mesmo_bloco=False):
@@ -46,10 +53,21 @@ class Achador:
             out.add(s); p.extend(f for f in R.filhos[s] if not mesmo_bloco or R.blo[f] == R.blo[s])
         return out
 
+    def certo(self, k, al):
+        """Código de hoje. O ativo trocado mantém o final do número (fusível 03 que virou religador 33, trafo 57 que virou 53): se o da OS não existe mais,
+        ou se a chave ficou aberta no cadastro ao lado da nova, vale o de mesmo final no alimentador. Com mais de um em lugares diferentes, não adivinha."""
+        C = self.R.chave; nome = self.nome.get(k); velha = nome and C[nome]["aberta"]
+        if not k.isdigit() or len(k) < 9 or k in self.num and not velha: return k
+        z = k.zfill(10); q = [i for i in self.fim8.get((al, z[0] == "5", z[-8:]), ()) if i != k]; ch = lambda i: C.get(self.nome.get(i))
+        if velha: q = [i for i in q if ch(i) and not ch(i)["aberta"] and math.dist(ch(i)["xy"], C[nome]["xy"]) < 30]
+        q = [i for i in q if i == "3" + k] or [i for i in q if ch(i) and not ch(i)["aberta"]] or q
+        if len(q) > 1 and all(ch(i) and math.dist(ch(i)["xy"], ch(q[0])["xy"]) < 60 for i in q): q = [min(q, key=lambda i: (("RD", "FR", "FU", "IS", "CF", "CT").index(ch(i)["tipo"]) if ch(i)["tipo"] in CHAVES else 9, i))]      # religador e as facas dele têm o mesmo final
+        return q[0] if len(q) == 1 else k
+
     def ativo(self, k, al):
-        cs = self.num.get(k)
-        if not cs: return None
-        n, tipo, a, aberta, nome = sorted(cs, key=lambda c: (c[2] != al, c[0]))[0]; ali = [x for x, _ in collections.Counter(self.R.al[s] for s in self.R.adj.get(n, ())).most_common()]
+        k = self.certo(k, al); cs = self.num.get(k)
+        if not cs: return (self.R.fonte[al][0], "DJ", None, False, al) if RE_SE.fullmatch(k) and al in self.R.fonte else None      # religador da subestação que não está no GIS: é a saída do alimentador
+        n, tipo, a, aberta, nome = sorted(cs, key=lambda c: (c[2] != al, not self.sai.get((c[2], c[0])), c[0]))[0]; ali = [x for x, _ in collections.Counter(self.R.al[s] for s in self.R.adj.get(n, ())).most_common()]
         a = al if al in ali else next((x.strip() for x in (a or "").split(",") if x.strip() in ali), ali[0] if ali else al); return n, tipo, self.bloco(n, nome, a) if tipo in CHAVES else None, aberta, a
 
     def bloco(self, n, nome, al):
@@ -98,13 +116,19 @@ class Achador:
         if ponto:
             ss = {s for n in ([self.id[est]] if est in self.id else pos) for s in R.adj.get(n, ())} or set(R.adj.get(elem[0], ()) if elem else ())
             return [s for s in ss if R.al[s] == al] or list(ss), "no poste da OS" if ss else "sem localização", km, estrutura or elemento, None, av
-        cods, vis = [], set()
+        cods, vis, falta = [], set(), []
         for x in RE_COD.finditer(desc):
-            k = sem0(x[1])
-            if k in self.num and k not in vis and not RE_NAO.search(desc[max(0, x.start() - 12):x.start()]): vis.add(k); cods.append((k, x.start()))
-        tri = bool(re.search(r"TODA\s+(?:A\s+)?REDE\s+TRIF", desc)); f = RE_FINAL.search(desc)
-        ini = [(k, self.ativo(k, al)) for k, p in cods if not f or p < f.start()] or [(k, self.ativo(k, al)) for k, _ in cods[:1]] or ([(sem0(elemento), elem)] if elem else []) or \
-            ([(estrutura, (en, "PO", None, False, next((R.al[s] for s in R.adj.get(en, ()) if R.al[s] == al), next((R.al[s] for s in R.adj.get(en, ())), al))))] if en is not None else [])
+            if RE_NAO.search(desc[max(0, x.start() - 12):x.start()]): continue
+            k = self.certo(sem0(x[1] or x[2]), al); a = self.ativo(k, al)
+            if not a: falta.append(x.start())
+            elif k not in vis: vis.add(k); cods.append((k, a, x.start()))
+        tri = bool(re.search(r"TODA\s+(?:A\s+)?REDE\s+TRIF", desc)); f = RE_FINAL.search(desc); at = f or RE_ATE.search(desc); corte = at.start() if at else len(desc); antes, depois = ([(k, a) for k, a, p in cods if (p < corte) == q] for q in (True, False))
+        pelo = [(sem0(elemento), elem)] if elem else [(al, (R.fonte[al][0], "DJ", None, False, al))] if elemento == al and al in R.fonte else []; poste = [(estrutura, (en, "PO", None, False, next((R.al[s] for s in R.adj.get(en, ()) if R.al[s] == al), next((R.al[s] for s in R.adj.get(en, ())), al))))] if en is not None else []; chute = False
+        if f: ini = antes or any(p < corte for p in falta) and elem and pelo or depois[:1] or elem and pelo or poste
+        elif antes or not depois: ini = antes + depois or elem and pelo or poste
+        else:                                                      # a OS diz até onde foi, mas o começo não está no GIS: vale o ELEMENTO e, sem ele, o poste. A chave final nunca vira começo
+            c = [x for x in pelo if x[0] not in vis] or poste; chute = True; ini = c + depois if c else []
+        if not ini and depois: return [], "sem localização", km, None, ", ".join(k for k, _ in depois), ["o ativo inicial da OS não existe no GIS"]
         if not ini: return [], "sem localização", km, None, None, ["nenhum ativo da OS existe no GIS"]
         if f:
             out = set()
@@ -127,6 +151,7 @@ class Achador:
                 base = self.abaixo(self.saidas(n0, b0, a0))
                 for k, a in ini[1:]: base -= self.abaixo(self.saidas(a[0], a[2], a[4]))
                 ex = self.perto(self.trifasicos(n0, base) if tri else base, met, out); out |= set(ex); como += ", com os ramais do meio" if ex else ""
+            if chute and met and not .5 <= sum(R.m[s] for s in out) / met <= 2: return [], "sem localização", km, k0, fim, ["o ativo inicial da OS não existe no GIS, e os km não batem com o caminho a partir do " + ("elemento" if c[0][0] != estrutura else "poste")]
             return sorted(out), como, km, k0, fim, av
         if met: return self.perto(self.abaixo(self.saidas(n0, b0, a0)), met), "do ativo até completar os km", km, k0, None, av
         return sorted(self.abaixo(self.saidas(n0, b0, a0), True)), "do ativo até a próxima chave", km, k0, None, av
@@ -151,17 +176,26 @@ def data_do_servico(ini, fim, criada, lote):
 
 def faixa(R, A, d, X):
     """OS de limpeza de faixa com os vãos de cada uma. feita = conta como limpeza."""
-    F = X["faixa"]; d = d[d.DESCESQUEMA.isin(F["esquemas"])]; L = []; obra = {}
+    F = X["faixa"]; d = d[d.DESCESQUEMA.isin(F["esquemas"])]; L = []; als = set(R.al)
     for r in d.itertuples():
-        u = re.sub(r"\s+", " ", G.sem_acento(r.DESCRICAO_OS)); insp = u.startswith("VEGETACAO >") or "> LIMPEZA DE FAIXA >" in u; ex = r.SITUACAO == "EXECUTADA"
-        if insp and ex and not str(r.NUM_OBRA or "").strip("0. "): continue
+        u = re.sub(r"\s+", " ", G.sem_acento(r.DESCRICAO_OS)); insp = u.startswith("VEGETACAO >"); ex = r.SITUACAO == "EXECUTADA"
+        if insp and not str(r.NUM_OBRA or "").strip("0. "): continue
         dia = data_do_servico(r.INICIO_EXEC, r.FIM_EXEC, r.DATA_CRIACAO, F["fechamento_em_lote_dias"]) if ex else None
         if ex and (not dia or dia.year < F["desde"]): continue
-        eq = r.num.split(" ")[0]; parcial = bool(RE_PARCIAL.search(u)); mae = RE_MAE.search(u[10:]) if parcial else None
-        L.append(dict(os=r.num, eq=eq, al=r.ALIMENTADOR or "", dia=dia, criada=r.DATA_CRIACAO.date() if r.DATA_CRIACAO == r.DATA_CRIACAO else None, sit="feita" if ex and eq in F["equipes"] else "outra equipe" if ex else "pendente" if "REPROGRAM" in r.SITUACAO else "criada",
-                      parcial=parcial, mae=f"{mae[1]} {mae[2]}" if mae else None, u=u, el=r.ELEMENTO or "", es=r.ESTRUTURA or "", ponto=insp))
+        eq = r.num.split(" ")[0]; mae = [f"{x[1]} {int(x[2]):06d}/{x[3]}" for x in RE_MAE.finditer(u)] if RE_PARCIAL.search(u) else []
+        al = r.ALIMENTADOR or ""; al = al if al in als else next((x for x in re.findall(r"\b[AL][LD]\d{8}\b", u) if x in als), al)      # a OS traz a subestação no lugar do alimentador: vale o que está no texto
+        L.append(dict(os=r.num, eq=eq, al=al, dia=dia, criada=r.DATA_CRIACAO.date() if r.DATA_CRIACAO == r.DATA_CRIACAO else None, sit="feita" if ex and eq in F["equipes"] else "outra equipe" if ex else "pendente" if "REPROGRAM" in r.SITUACAO else "criada",
+                      mae=mae, u=u, el=r.ELEMENTO or "", es=r.ESTRUTURA or "", ponto=insp))
+    por = {o["os"]: o for o in L}
+    for o in L: o["mae"] = next((x for x in o["mae"] if x in por and x != o["os"]), None)      # OS de pagamento ou medição fica dentro da principal, se a principal existe
+    for o in L:                                                    # duas que citam uma à outra: a mais antiga é a principal
+        c = [o["os"]]
+        while (m := por[c[-1]]["mae"]) and m not in c: c.append(m)
+        if m: por[min(c[c.index(m):], key=lambda x: (str(por[x]["criada"] or "9999"), x))]["mae"] = None
     for o in L:
-        if o["parcial"] and o["mae"]: o["vaos"], o["como"], o["km"], o["ini"], o["fim"], o["av"] = [], "dentro da OS " + o["mae"], None, None, None, []
+        o["parcial"] = bool(o["mae"])
+        if o["mae"]: o["vaos"], o["como"], o["km"], o["ini"], o["fim"], o["av"] = [], "dentro da OS " + o["mae"], None, None, None, []
+        elif RE_ACERTO.search(o["u"]) and "FAIXA DE APROXIMADAMENTE" not in o["u"]: o["vaos"], o["como"], o["km"], o["ini"], o["fim"], o["av"] = [], "acerto de pagamento, sem trecho", None, None, None, ["Revisar: a OS é de acerto de pagamento"]
         else: o["vaos"], o["como"], o["km"], o["ini"], o["fim"], o["av"] = A.acha(o["al"], o["u"], o["el"], o["es"], o["ponto"])
         k = collections.Counter()
         for s in o["vaos"]: k[R.classe[s]] += R.m[s]
@@ -208,7 +242,7 @@ def geradas(R, A, d, INSP, base):
     mae = {o["task"]: i for i, o in enumerate(INSP) if o["insp"] and o["task"]}; ant = d.PREVIOUSTASK.fillna("").astype(str).str.split(".").str[0]; q = d[ant.isin(mae) & ~d.DESCESQUEMA.fillna("").str.startswith("INSP")]; L = []
     for r in q.itertuples():
         i = mae[str(r.PREVIOUSTASK).split(".")[0]]; ex = r.SITUACAO == "EXECUTADA"; lim = r.DATA_LIMITE.date() if r.DATA_LIMITE == r.DATA_LIMITE else None; dia = (r.FIM_EXEC if r.FIM_EXEC == r.FIM_EXEC else r.INICIO_EXEC); dia = dia.date() if ex and dia == dia else None
-        sit = ("no prazo" if not lim or not dia or dia <= lim else "fora do prazo") if ex else "vencida" if lim and lim < base else "a fazer"; p = (r.ALIMENTADOR or "", r.ELEMENTO or "", r.ESTRUTURA or ""); v = A.acha(p[0], "", p[1], p[2], True)[0]; no = no_do(R, A, p, v) if v else None
+        sit = ("sem prazo" if not lim else "no prazo" if not dia or dia <= lim else "fora do prazo") if ex else "vencida" if lim and lim < base else "a fazer"; p = (r.ALIMENTADOR or "", r.ELEMENTO or "", r.ESTRUTURA or ""); v = A.acha(p[0], "", p[1], p[2], True)[0]; no = no_do(R, A, p, v) if v else None
         L.append(dict(os=r.num, insp=i, al=p[0], tipo=(r.DESCESQUEMA or "").strip(), sit=sit, dia=dia, lim=lim, vao=vao_do(R, A, p[0], no, p[1]) if v else None, no=no, el=p[1]))
     return L
 
@@ -227,13 +261,17 @@ def departamento(exe, tipo, eq, desc):
 
 def executadas(R, A, d, X, ja=()):
     """Manutenção feita (MC, MP e DMSL) no ativo onde foi feita. OS espelho conta uma vez. Limpeza de faixa e o que já está na inspeção (ja) ficam na camada deles."""
-    t = d.DESCESQUEMA.fillna(""); q = d[(d.SITUACAO == "EXECUTADA") & (t.str.match(r"^M[CP] - ") | t.str.upper().str.startswith("DMSL - ") & ~t.str.upper().str.contains("COMISSIONAMENTO")) & ~t.isin(X["faixa"]["esquemas"])]; L, vis, onde = [], set(), {}
+    t = d.DESCESQUEMA.fillna(""); q = d[(d.SITUACAO == "EXECUTADA") & (t.str.match(r"^M[CP] - ") | t.str.upper().str.startswith("DMSL - ") & ~t.str.upper().str.contains("COMISSIONAMENTO")) & ~t.isin(X["faixa"]["esquemas"])]; L, vis, onde = [], set(), {}; par = collections.defaultdict(set)
     for r in q.itertuples():
         dia = r.FIM_EXEC if r.FIM_EXEC == r.FIM_EXEC else r.INICIO_EXEC
         if dia != dia or dia.year < 2022: continue
         if r.num in ja: continue
         desc = r.DESCRICAO_OS or ""; k = (r.DESCESQUEMA, r.ESTRUTURA or r.ELEMENTO, dia.date(), desc)
         if desc and k in vis: continue
+        if k[1] and r.INICIO_EXEC == r.INICIO_EXEC and r.FIM_EXEC == r.FIM_EXEC and (r.INICIO_EXEC.time(), r.FIM_EXEC.time()) != (dt.time(), dt.time()):      # a distribuidora e a contratada escrevem a mesma OS de jeitos diferentes: vale tipo, ativo, início e fim até o segundo
+            eqs = par[k[0], k[1], r.INICIO_EXEC, r.FIM_EXEC]; eq = r.num.split(" ")[0]
+            if eqs and eq not in eqs: continue
+            eqs.add(eq)
         vis.add(k); p = (r.ALIMENTADOR or "", r.ELEMENTO or "", r.ESTRUTURA or "")
         if p not in onde: v = A.acha(p[0], "", p[1], p[2], True)[0]; no = no_do(R, A, p, v) if v else None; onde[p] = (vao_do(R, A, p[0], no, p[1]), no) if v else None
         o = onde[p]; L.append((r.num, r.DESCESQUEMA.strip(), departamento(r.EQUIPE_EXECUTORA, r.DESCESQUEMA, r.num.split(" ")[0], desc), dia.date(), p[0], o[0] if o else None, o[1] if o else None, p[1]))
@@ -243,7 +281,7 @@ def executadas(R, A, d, X, ja=()):
 def vao_do(R, A, al, no, el):
     """Vão que responde por um serviço ou ocorrência num ponto. Uma regra só para NAE, manutenção e OS gerada (João, 17/12: o ativo segue a classe que ele abre):
     no poste do religador ou do fusível vale o trecho que ele abre; no resto, o vão que alimenta o ponto."""
-    nome = A.nome.get(sem0(el)) if el else None; s = A.abre.get(nome); lado = lambda n: R.postes_no.get(n) or set()
+    nome = A.nome.get(A.certo(sem0(el), al)) if el else None; s = A.abre.get(nome); lado = lambda n: R.postes_no.get(n) or set()
     if s is not None and (R.chave[nome]["no"] == no or lado(R.chave[nome]["no"]) & lado(no)): return s
     return min(R.adj.get(no, ()), key=lambda s: (R.al[s] != al, R.up[s] == no, s), default=None)
 

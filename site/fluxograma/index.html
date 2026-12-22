@@ -133,7 +133,7 @@ const O = {
 const NA = {
   n1: [1, 2, 'Crítica', 'Única base da NAE. Todos os meses, e passo repetido conta uma vez', []],
   n2: [2, 2, 'Só vegetação', 'Causa Meio Ambiente, com Árvore ou Eucalipto, na média tensão', ['n1'], 'gate'],
-  n3: [3, 2, 'Acha o ativo', 'Pelo número. Sem número, pela coordenada, com o aviso de aproximada', ['n2']],
+  n3: [3, 2, 'Acha o ativo', 'Pelo número. Se ele foi trocado, pelo de mesmo final', ['n2']],
   n4: [4, 1, 'Disjuntor', 'Conta no T1', ['n3']], n5: [4, 2, 'Religador ou fusível', 'Conta no trecho que ele abre', ['n3']], n6: [4, 3, 'Trafo e outros', 'Conta no trecho onde está ligado', ['n3']],
   n7: [5, 2, 'NAE do trecho', 'Soma de todos os ativos dele, com CHI, DEC e FEC', ['n4', 'n5', 'n6'], 'un']};
 const EN = {

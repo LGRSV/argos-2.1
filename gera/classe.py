@@ -3,7 +3,7 @@ As regras estão em regras.json. O texto para leigo está em fluxograma/regras.j
 import collections, json, math, os, pickle, re, sys, time
 import gis as G
 
-VAZIO, PROT, PERTO_M, NA_M = ("", "0", "LAM"), ("FU", "IS"), 30.0, 15.0
+VAZIO, PROT, PERTO_M, NA_M = ("", "0", "LAM"), ("FU", "IS"), 30.0, .003      # NA_M: a chave aberta liga os dois alimentadores no mesmo ponto; outro fio perto dela não é ligação
 
 
 class Dados: pass
@@ -29,13 +29,29 @@ def trafos():
     return L
 
 
+def corrente(e):
+    """Elo escrito no cadastro -> ampères. 05H é 0,5H sem a vírgula."""
+    e = e[:-1].replace(",", "."); return float("0." + e[1:]) if re.fullmatch(r"0\d", e) else float(e)
+
+
+def dentro(R, A):
+    """Metros de cada vão dentro de cada área. O que cruza o contorno é medido de metro em metro."""
+    import numpy as np
+    P, Q = np.array([g[0] for g in R.geo]), np.array([g[-1] for g in R.geo]); a, b = A.varios(P), A.varios(Q); o = {int(s): {A.nomes[a[s]]: R.m[s]} for s in np.where((a >= 0) & (a == b))[0]}; mn, mx = np.minimum(P, Q), np.maximum(P, Q); toca = np.zeros(R.N, bool)
+    for x in A.bb: toca |= (mx[:, 0] >= x[0]) & (mn[:, 0] <= x[2]) & (mx[:, 1] >= x[1]) & (mn[:, 1] <= x[3])
+    S = [(s, p, q) for s in np.where(toca & ~((a >= 0) & (a == b)))[0] for p, q in zip(R.geo[s], R.geo[s][1:])]; dono = np.array([s for s, _, _ in S]); p, q = np.array([x[1] for x in S]), np.array([x[2] for x in S])
+    tam = np.hypot(*(q - p).T); tot = np.bincount(dono, tam, R.N)[dono]; m = np.array(R.m)[dono] * tam / np.maximum(tot, 1e-12); n = np.maximum(1, np.ceil(m)).astype(int); i = np.repeat(np.arange(len(S)), n); f = (np.arange(len(i)) - np.repeat(np.cumsum(n) - n, n) + .5) / n[i]
+    for s, k, x in zip(*(lambda k: (dono[i][k >= 0], k[k >= 0], (m / n)[i][k >= 0]))(A.varios(p[i] + (q - p)[i] * f[:, None]))): d = o.setdefault(int(s), {}); d[A.nomes[k]] = d.get(A.nomes[k], 0) + float(x)
+    return o
+
+
 def prepara(R, X):
     """O que não depende de escolha: fase, filhos, ordem do disjuntor para a ponta, dispositivo na entrada de cada vão."""
     N = R.N; R.mono = [len(set(f.upper()) & set("ABC")) < 2 for f in R.fase]; R.filhos = [[] for _ in range(N)]; R.raiz, R.ilha = [], []
-    dj = {a: {f[0]} | set(R.ponte.get((a, f[0]), ())) for a, f in R.fonte.items()}
+    dj = {a: f[0] for a, f in R.fonte.items()}
     for s in range(N):
         if R.pai[s] is not None: R.filhos[R.pai[s]].append(s)
-        else: (R.raiz if R.up[s] in dj.get(R.al[s], ()) else R.ilha).append(s)
+        else: (R.raiz if R.up[s] == dj.get(R.al[s]) else R.ilha).append(s)
     R.ordem, p = [], R.raiz + R.ilha
     while p: s = p.pop(); R.ordem.append(s); p.extend(R.filhos[s])
     elo = R.elo = {n: c["elo"].replace(" ", "").upper() for n, c in R.chave.items()}; pad = re.compile(X["elo_padrao"]); no = collections.defaultdict(list)
@@ -66,8 +82,8 @@ def prepara(R, X):
     R.kva_abaixo, R.carga = ac, {}
     for s in R.ordem:
         n = R.disp[s]
-        if R.efeito[s] == "FU" and n not in R.carga and pad.match(elo[n]):
-            v = 34.5 if R.al[s][:2] in ("LD", "PS") else 13.8; a = float(elo[n][:-1].replace(",", ".")) * (1 if elo[n][-1] == "H" else 1.5) * v * (3 ** -.5 if R.mono[s] else 3 ** .5); R.carga[n] = ac[s], a
+        if R.efeito[s] == "FU" and n not in R.carga and pad.match(elo[n]) and R.chave[n]["tipo"] != "RD":      # religador não tem elo: o que estiver escrito é erro de cadastro
+            v = 34.5 if R.al[s][:2] in ("LD", "PS") else 13.8; a = corrente(elo[n]) * (1 if elo[n][-1] == "H" else 1.5) * v * (3 ** -.5 if R.mono[s] else 3 ** .5); R.carga[n] = ac[s], a
     R.elo_ruim = {n for n, (c, a) in R.carga.items() if c > a * X["elo_nao_aguenta_acima_de"]}
     R.perto_rl = set()                                              # 1º fusível da linha principal a menos de 300 m do religador
     for r in range(N):
@@ -115,32 +131,34 @@ def corredores(R, X):
         if R.al[s] in fr and not R.mono[s]: R.t1_se.add(s)
     c = G.base("rede_gsa_complementares.gpkg"); URB, MUN = G.Areas(c, "urbano_rural", "Urbano"), G.Areas(c, "municipios_gsa"); R.t1_cid = set()
     pt = np.array([R.geo[s][-1] if R.up[s] == R.n1[s] else R.geo[s][0] for s in range(R.N)]); meio = np.array([g[len(g) // 2] for g in R.geo]); nome = lambda A, k: A.nomes[k] if k >= 0 else None
-    mu, ur = MUN.varios(pt), URB.varios(pt); R.mun, R.urb = [nome(MUN, k) for k in MUN.varios(meio)], [k >= 0 for k in URB.varios(meio)]; por = collections.defaultdict(list)
+    mu, ur = MUN.varios(pt), URB.varios(pt); R.mun, R.urb = [nome(MUN, k) for k in MUN.varios(meio)], [k >= 0 for k in URB.varios(meio)]; por = collections.defaultdict(list); den = dentro(R, URB)
     for s in R.raiz: por[R.al[s]].append(s)
     for a, rs in por.items():
         g = R.geo[rs[0]]; p0 = g[0] if R.up[rs[0]] == R.n1[rs[0]] else g[-1]; m0, u0 = MUN.onde(*p0), URB.onde(*p0); m, ent, p = collections.Counter(), {}, list(rs)
         while p:
-            s = p.pop(); u = nome(URB, ur[s])
-            if u and u != u0 and u != m0 and nome(MUN, mu[s]) != m0:
-                m[u] += R.m[s]
-                if u not in ent or R.dist[s] < R.dist[ent[u]]: ent[u] = s
-            p.extend(R.filhos[s])
+            s = p.pop(); p.extend(R.filhos[s])
+            if nome(MUN, mu[s]) == m0: continue
+            for u, x in den.get(s, {}).items():
+                if u not in (u0, m0): m[u] += x
+            u = nome(URB, ur[s])
+            if u and u not in (u0, m0) and (u not in ent or R.dist[s] < R.dist[ent[u]]): ent[u] = s
         for u in m:
-            if m[u] < X["area_urbana_minima_m"]: continue
+            if m[u] < X["area_urbana_minima_m"] or u not in ent: continue
             for x in reversed(caminho(R, ent[u]) or ()):
                 if R.mono[x] or corta(R, X, x): break
                 R.t1_cid.add(x)
 
 
 def classifica(R, X):
-    """Desce do disjuntor. base = classe que passa para os filhos; dono = ativo que decidiu; age = o ativo abriu trecho aqui."""
-    N = R.N; cor = R.t1_se | R.t1_cid; R.classe, R.base, R.dono, R.age = [3] * N, [0] * N, [None] * N, bytearray(N); ilha = set(R.ilha)
+    """Desce do disjuntor. base = classe que passa para os filhos; dono = ativo que decidiu; age = o ativo abriu trecho aqui; prot = última proteção de verdade acima do vão."""
+    N = R.N; cor = R.t1_se | R.t1_cid; R.classe, R.base, R.dono, R.prot, R.age = [3] * N, [0] * N, [None] * N, [None] * N, bytearray(N); ilha = set(R.ilha)
     for s in R.ordem:
         p = R.pai[s]; d, o = (R.base[p], R.dono[p]) if p is not None else (3, "sem ligação") if s in ilha else (1, "DJ"); n = R.disp[s]
         if s in cor: d, o = 1, "DJ"
         elif R.efeito[s] == "RL": d, o, R.age[s] = 2, n, 1
         elif corta(R, X, s) and not (R.tem_rl[s] and not X["fusivel_com_religador_depois_abre_t3"] or s in R.perto_rl and not X["primeiro_fusivel_ate_300m_do_religador_abre_t3"]): d, o, R.age[s] = 3, n, 1
-        R.base[s], R.dono[s] = d, o; R.classe[s] = 1 if s in cor else 3 if R.mono[s] else d
+        R.base[s], R.dono[s], R.prot[s] = d, o, n if R.efeito[s] == "RL" or corta(R, X, s) else R.prot[p] if p is not None else "DJ"; R.classe[s] = 1 if s in cor else 3 if R.mono[s] else d
+        if R.disp[s] and not R.age[s] and R.classe[s] == 3 and p is not None and R.classe[p] < 3: R.age[s] = 1      # a linha vira monofásica logo depois da proteção: o trecho começa nela, valha ou não o elo
 
 
 def km(R, c=None):

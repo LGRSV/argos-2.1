@@ -23,7 +23,7 @@ cri: {n: 'Crítica', f: 'É a base dos desligamentos: cada vez que faltou energi
   ['p', 'Junta os arquivos de todos os meses', 'De janeiro de 2023 até o último dia que existir.', '1 arquivo por mês'],
   ['q', 'O mesmo passo veio em dois arquivos?', 'Acontece na virada do mês.', 'mesma ocorrência + mesmo passo', 'sim', 'Conta uma vez, pelo arquivo do mês certo'],
   ['p', 'Guarda cada ocorrência', 'Ativo, dia e hora, causa, clientes sem energia e duração.', '1 linha por passo de manobra'],
-  ['p', 'Troca código antigo de alimentador', 'Se o alimentador mudou de nome, a ocorrência vai para o nome de hoje.', 'tabela código antigo → código novo']],
+  ['p', 'Leva para o alimentador do ativo', 'Se o ativo mudou de alimentador, vale o de hoje no GIS. O painel diz quantas a Crítica lança em outro.', 'ativo no GIS → alimentador']],
   c: ['A Crítica nunca muda trecho, faixa, inspeção ou manutenção.', 'O texto livre da ocorrência não é publicado.', 'Setembro de 2026 pode estar menor: 3.363 registros foram expurgados por emergência.']},
 
 out: {n: 'Outras bases', f: 'Informações que entram por cima da rede. Cada uma tem a sua data.', s: [
@@ -36,13 +36,14 @@ out: {n: 'Outras bases', f: 'Informações que entram por cima da rede. Cada uma
 
 rede: {n: 'Rede', f: 'Liga os vãos uns nos outros e descobre o caminho da energia, do disjuntor até a ponta.', d: 'rede', s: [
   ['p', 'Junta as pontas que se tocam', 'Dois vãos estão ligados quando a ponta de um é exatamente a ponta do outro.', 'mesma ponta, com precisão de 1 milímetro'],
-  ['p', 'Usa os jumpers', 'Jumper é o fio curto que liga dois vãos no mesmo poste.', 'jumper une as duas pontas'],
+  ['p', 'Usa os jumpers', 'Jumper é o fio curto que liga dois vãos no mesmo poste. Às vezes são dois jumpers seguidos.', 'jumper une as duas pontas, mesmo que uma seja outro jumper'],
   ['q', 'Tem chave aberta no caminho?', 'Na chave aberta a energia não passa. É onde um alimentador acaba e o outro começa.', 'chave NA solta a ponta do vão', 'sim', 'O caminho para ali'],
-  ['q', 'Sobrou ponta solta?', 'Às vezes falta um jumper no cadastro.', 'outro pedaço a até 3 m, no mesmo poste', 'sim', 'Liga se estiver colado. Se não, marca "sem ligação no GIS"'],
+  ['q', 'Sobrou ponta solta?', 'Às vezes falta um jumper no cadastro.', 'outro pedaço a até 3 m, no mesmo poste', 'sim', 'Liga se estiver colado. Se não, a publicação trava'],
+  ['p', 'Acha o começo do alimentador', 'É o ponto do disjuntor. Tem que ser antes da primeira chave.', 'lista de disjuntores; conferida com o sentido de cada chave do GIS'],
   ['p', 'Sai andando do disjuntor', 'Vai de vão em vão até todas as pontas. Assim sabe o que está antes e o que está depois de cada chave.', 'menor caminho a partir do disjuntor'],
   ['p', 'Põe os ativos no lugar', 'Chave, trafo e regulador entram no ponto da rede onde estão.', 'ponto exato; senão, o mais perto até 30 m']],
   c: ['Dois fios no mesmo poste não estão ligados só por isso.', 'Um alimentador só encosta no outro em chave aberta.'],
-  e: 'Hoje: 945.728 vãos, 328 alimentadores e 88.180 chaves no lugar. Só 2 pedaços ficaram sem ligação no GIS.'},
+  e: 'Hoje: 945.728 vãos, 328 alimentadores e 88.179 chaves no lugar. Nenhum pedaço sem ligação e nenhuma chave com o sentido virado.'},
 
 classe: {n: 'Classe T1, T2 e T3', f: 'Diz a classe de cada vão olhando a proteção que vem antes dele. É calculada aqui e em nenhum outro lugar.', d: 'classe', s: [
   ['p', 'Sai do disjuntor como T1', 'Tudo que vem logo depois do disjuntor começa como T1.', 'primeiro vão = T1'],
@@ -50,16 +51,18 @@ classe: {n: 'Classe T1, T2 e T3', f: 'Diz a classe de cada vão olhando a prote�
   ['q', 'Passou por proteção com elo?', 'Elo é o fio que queima dentro do fusível. Vale para fusível com elo e para religador que não é 79.', 'elo no padrão 10K, 1H, 25T... OU religador 40, 41, 42', 'sim', 'Dali para a frente é T3'],
   ['q', 'É faca, lâmina ou chave sem elo?', 'Elas só abrem e fecham, não protegem.', 'sem elo ou LAM', 'sim', 'Continua a classe que já vinha'],
   ['q', 'O vão está no caminho até a próxima subestação?', 'O caminho tem que ser trifásico do começo ao fim e só pode ter religador que começa com 79. Fusível com elo, religador que não é 79 ou um pedaço de uma fase no meio tira o T1 desse caminho.', 'disjuntor → religadores 79 → chave aberta → outro disjuntor, tudo trifásico', 'sim', 'O caminho inteiro é T1'],
+  ['q', 'O vão está no caminho até outra cidade?', 'Do disjuntor até a área urbana de outro município, com pelo menos 200 m de rede do alimentador lá dentro. Para no primeiro vão de uma fase ou na primeira proteção que não seja religador 79.', 'disjuntor → religadores 79 → área urbana de outro município', 'sim', 'O caminho é T1'],
+  ['q', 'A proteção é de verdade?', 'Três casos não abrem T3: elo que não aguenta 5 vezes a carga dos trafos depois dele (cadastro errado), proteção que tem religador 79 depois dela e o primeiro fusível a menos de 300 m de um religador 79. Fusível religador com lâmina ou sem elo também não abre.', 'carga dos trafos ÷ corrente do elo; religador 79 abaixo; metros até o religador', 'não', 'Continua a classe que já vinha'],
   ['q', 'O vão é monofásico?', 'Uma fase só.', 'fase = A, B ou C', 'sim', 'É T3 em qualquer lugar'],
   ['p', 'Derivação sem chave segue a linha', 'Ramal que sai sem nenhum dispositivo fica com a classe de onde saiu.', 'sem dispositivo → mesma classe'],
   ['p', 'Guarda o motivo', 'Ao clicar no vão, o mapa diz por quê: "T3, vem depois do fusível 0310154009".', 'classe + ativo que decidiu']],
   c: ['Cada vão tem uma classe só, igual em todas as telas.', 'Contar ativo, OS ou NAE nunca muda a classe.', 'Regra nova só entra com o seu ok, com mapa de antes e depois.'],
-  e: 'No Guaraí (LD04038009), depois do religador 7901105009 é T2, e os ramais com fusível são T3.', l: ['../decidir/', 'Ver as regras da classe com exemplos']},
+  e: 'No Guaraí (LD04038009), depois do religador 7901105009 é T2, e os ramais com fusível são T3.', l: ['../perguntas/', 'Ver as decisões que faltam']},
 
 trecho: {n: 'Trechos', f: 'Junta os vãos seguidos da mesma classe num trecho, com nome, começo e fim.', d: 'classe', s: [
   ['p', 'Começa um trecho em cada proteção', 'O disjuntor começa o T1, cada religador 79 começa um T2 e cada fusível começa um T3.', 'mudou a classe ou a proteção → trecho novo'],
   ['p', 'Dá o nome', 'O do disjuntor é T1. Os outros recebem letra pela distância: T2-A, T2-B, T3-A...', 'mais perto do disjuntor = letra A'],
-  ['p', 'Marca o ativo de início', 'É a proteção que abriu o trecho.', 'nunca aparece "derivação"'],
+  ['p', 'Marca o ativo de início', 'É a proteção que abriu o trecho. Onde a linha só vira monofásica, sem chave, aparece o poste da derivação e a proteção que vem antes.', 'proteção → poste → "derivação" quando o GIS não tem o poste'],
   ['p', 'Marca o ativo de fim', 'São as próximas proteções. Se não tiver mais nenhuma, é "fim de linha" com o número do poste.', 'fim do T1 = começo do T2'],
   ['q', 'O trecho nasceu sem proteção?', 'Acontece quando o ramal só virou T3 porque ficou monofásico.', 'sem dispositivo na entrada', 'sim', 'Mostra o poste da derivação e a proteção de cima'],
   ['p', 'Soma o que tem nele', 'Km, fases, municípios, urbano ou rural, clientes.', 'soma dos vãos']],
@@ -74,8 +77,8 @@ serv: {n: 'OS na rede', f: 'Pega cada OS da OS_STATUS e descobre que pedaço da 
 
 faixa: {n: 'Limpeza de faixa', f: 'Descobre que pedaço da rede já teve o mato cortado, quando foi e quando vence.', v: 'serv', s: [
   ['q', 'É OS de limpeza de faixa?', 'Olha o tipo de serviço.', 'DESCESQUEMA = "MC - LIMPEZA DE FAIXA RD" ou "LD"', 'não', 'Vai para inspeção ou manutenção'],
-  ['q', 'É cópia de uma inspeção?', 'A descrição começa com "VEGETAÇÃO >" e não tem número de obra.', 'descrição copiada da inspeção', 'sim', 'Não conta como limpeza'],
-  ['q', 'É parcial de outra OS?', 'Foi aberta só para pagar uma parte ou medir.', 'mesma obra, "pagamento parcial"', 'sim', 'Fica dentro da OS mãe e o km não soma de novo'],
+  ['q', 'É cópia de uma inspeção?', 'A descrição começa com "VEGETAÇÃO >" e não tem número de obra.', 'descrição copiada da inspeção', 'sim', 'Não conta, nem como feita nem como criada'],
+  ['q', 'É de pagamento, medição ou espelho de outra OS?', 'Foi aberta só para pagar uma parte ou medir, e cita a principal.', 'texto de pagamento + número de outra OS que existe na base', 'sim', 'Fica dentro da principal e o km não soma de novo'],
   ['q', 'Já foi executada?', 'Aqui entram as OS de qualquer equipe.', 'SITUACAO = "EXECUTADA"', 'não', 'Aparece como criada (tracejado) ou pendente (pontilhado)'],
   ['q', 'A equipe é uma das 8 ETO-RD?', 'Só elas contam como limpeza feita: PA, PS, PO, GR, AR, AG, GU e DP.', 'CODEQUIPE começa com ETO-RD-PA, PS, PO...', 'não', 'Não conta como limpeza feita'],
   ['p', 'Acha a data', 'Vale o fim da execução. Se o fim veio mais de 60 dias depois do início, foi fechamento em lote e vale o início.', 'FIM_EXEC; se passar de 60 dias, INICIO_EXEC'],
@@ -105,10 +108,11 @@ gerada: {n: 'Manutenção que a inspeção gerou', f: 'Mostra o que saiu de cada
   ['p', 'Pega o número da tarefa da inspeção', 'Toda OS tem um número de tarefa.', 'TASK da inspeção'],
   ['p', 'Procura as OS que nasceram dela', 'Cada OS guarda qual foi a tarefa anterior. Se for a da inspeção, nasceu dela.', 'PREVIOUSTASK = TASK da inspeção'],
   ['q', 'Já foi executada?', '', 'SITUACAO = "EXECUTADA"', 'sim', 'Executada no prazo ou fora do prazo, comparando com a data limite'],
+  ['q', 'A OS feita tem data limite na base?', 'Sem ela não dá para dizer se foi no prazo.', 'DATA_LIMITE vazia', 'não', 'Aparece como "Feita, sem prazo na base"'],
   ['q', 'O prazo já passou?', 'Ainda não foi feita.', 'DATA_LIMITE antes de hoje', 'sim', 'Vencida'],
   ['p', 'Sobrou: está no prazo', 'Ainda não foi feita, mas a data limite não chegou.', 'no prazo'],
   ['p', 'Mostra as duas juntas', 'No poste aparece "INSP número → MANUT número". Clicar numa abre a outra.', 'liga as duas OS'],
-  ['q', 'A OS não diz de onde veio?', 'A equipe pode ter aberto pelo tablet, sem ligar à inspeção.', 'sem tarefa anterior + inspeção no mesmo trecho até 1 ano antes', 'sim', 'Aparece separada, como "inspeção provável"']],
+  ['p', 'Sem a tarefa anterior, não liga', 'A equipe pode ter aberto pelo tablet. Aí a OS aparece só na manutenção.', 'PREVIOUSTASK vazia']],
   c: ['O poste fica com a cor da pior situação dele.'],
   e: 'A ETO-INPS01 000518/2026 gerou 39 manutenções já feitas. Uma delas: ETO-RD-PO 001501/2026, de isolador, em 30/09/2026.'},
 
@@ -131,7 +135,7 @@ tma: {n: 'TMAE na rede', f: 'Mostra quanto tempo a equipe leva para atender uma 
 exec: {n: 'Manutenção executada', f: 'Mostra tudo que foi consertado ou prevenido em cada ativo, e por qual departamento.', v: 'serv', s: [
   ['q', 'É manutenção?', 'Corretiva, preventiva ou serviço do DMSL.', 'tipo começa com "MC", "MP" ou "DMSL"', 'não', 'Não entra'],
   ['q', 'Já foi executada?', '', 'SITUACAO = "EXECUTADA"', 'não', 'Não conta como manutenção feita'],
-  ['q', 'É a mesma OS aberta duas vezes?', 'A distribuidora e a contratada abrem o mesmo serviço.', 'mesmo tipo, ativo, data e descrição', 'sim', 'Conta uma vez só'],
+  ['q', 'É a mesma OS aberta duas vezes?', 'A distribuidora e a contratada abrem o mesmo serviço.', 'mesmo tipo, ativo, data e descrição; ou equipes diferentes com o mesmo início e fim até o segundo', 'sim', 'Conta uma vez só'],
   ['r', 'De qual departamento é?', 'Testa nesta ordem e para na primeira que servir.', [
     ['DMSL', 'A equipe executora diz DMSL, ou o tipo é "DMSL - ..."'], ['DEOP', 'A equipe executora é DEOP, ou a descrição diz "NAE DEOP"'],
     ['DCMD', 'A equipe executora é outra: linha viva ou linha morta'], ['Sem equipe executora', 'Vale o código: ETO-OP é DEOP; ETO-SE, TL, LT, PROT são DMSL; o resto é DCMD']]],
@@ -143,7 +147,9 @@ exec: {n: 'Manutenção executada', f: 'Mostra tudo que foi consertado ou preven
   c: ['Os botões DCMD, DEOP e DMSL tiram as OS do mapa, dos totais e do relatório ao mesmo tempo.']},
 
 caminho: {n: 'O caminho na rede', f: 'Descobre exatamente quais vãos a OS atendeu, andando pela rede como a equipe andou.', v: 'serv', d: 'caminho', s: [
-  ['p', 'Procura o ativo inicial', 'Primeiro na descrição da OS ("Chave inicial 8840224002"). Se não tiver, usa o ELEMENTO. Se não tiver, o poste.', 'descrição → ELEMENTO → ESTRUTURA'],
+  ['p', 'Procura o ativo inicial', 'Primeiro na descrição da OS ("Chave inicial 8840224002"). Se não tiver, usa o ELEMENTO. Se não tiver, o poste. A chave final nunca vira começo.', 'descrição → ELEMENTO → ESTRUTURA'],
+  ['q', 'O ativo foi trocado?', 'A chave nova mantém o final do número: o fusível 0310506076 virou o religador 3310506076.', 'não existe mais, ou ficou aberta ao lado da nova → mesmo final no alimentador', 'sim', 'Usa a que está no GIS hoje'],
+  ['q', 'É religador da subestação?', 'Como 454R050. Ele não está na rede do GIS.', 'número com R ou RL no meio', 'sim', 'Vale a saída do alimentador'],
   ['q', 'O ativo existe no GIS?', '', 'procura pelo número', 'não', 'Vai para a lista "sem localização", com o motivo'],
   ['r', 'O que a OS diz sobre o fim?', 'É aqui que o caminho muda.', [
     ['Tem ativo final', 'Anda pela rede do inicial até o final e para nele. Nunca passa do final', '', 'final'],
@@ -151,7 +157,8 @@ caminho: {n: 'O caminho na rede', f: 'Descobre exatamente quais vãos a OS atend
     ['Só o ativo e os km', 'Pinta a partir do ativo, os vãos mais perto primeiro, até completar os km', '', 'km'],
     ['Só o ativo', 'Vai até a próxima chave', '', 'chave'],
     ['Serviço num ponto', 'Fica no poste ou no ativo, sem pintar a linha', '', 'ponto']]],
-  ['p', 'Só desce, nunca sobe', 'O caminho vai para longe do disjuntor. Nunca volta em direção à subestação.', 'usa o sentido da rede'],
+  ['p', 'Sem ativo final, só desce', 'O caminho vai para longe do disjuntor. Com ativo final, segue o fio entre os dois, mesmo que suba um pedaço.', 'usa o sentido da rede'],
+  ['q', 'O caminho deu bem menos km que a OS?', 'Quando a OS diz "toda a rede", faltam os ramais do meio.', 'menos de dois terços do km escrito', 'sim', 'Completa com os ramais que saem entre o inicial e o final'],
   ['q', 'A OS diz "toda a rede trifásica"?', '', 'texto da descrição', 'sim', 'Pinta só os vãos trifásicos'],
   ['q', 'O km da rede bate com o km da OS?', 'Compara os dois números.', 'entre metade e o dobro', 'não', 'Marca "Revisar" e entra na lista para conferir'],
   ['p', 'Corta por classe', 'Soma quantos km caíram em T1, em T2 e em T3.', 'km por classe, vão a vão']],
@@ -162,7 +169,7 @@ nae: {n: 'NAE na rede', f: 'Liga cada desligamento por vegetação ao ativo que 
   ['q', 'A causa é vegetação?', 'Conta Árvore, de qualquer porte, e Eucalipto. "Árvore no ramal" e "poda de árvores" ficam fora.', 'causa Meio Ambiente E subcausa Árvore ou Eucalipto', 'não', 'Não entra na NAE do ARGOS'],
   ['q', 'A ocorrência é de baixa tensão?', 'A NAE do mapa conta só a média tensão.', 'origem BT na Crítica', 'sim', 'Fica fora da NAE'],
   ['p', 'Junta os passos da mesma ocorrência', 'Religar a rede pode levar vários passos. Tudo isso é um desligamento só.', '1 ocorrência = 1 NAE'],
-  ['q', 'O ativo existe no GIS?', 'Procura pelo número do ativo.', 'número da Crítica = número do GIS', 'não', 'Usa a coordenada e avisa que é aproximada. Sem coordenada, vai para a lista com o motivo'],
+  ['q', 'O ativo existe no GIS?', 'Procura pelo número do ativo.', 'número da Crítica = número do GIS', 'não', 'Procura o de mesmo final de número. Sem ele, conta na linha "Sem lugar no mapa"'],
   ['r', 'Que ativo atuou?', 'É isso que decide o trecho.', [['Disjuntor', 'Conta no T1'], ['Religador ou fusível', 'Conta no trecho que ele abre'], ['Trafo e outros', 'Conta no trecho onde está ligado'], ['Subestação', 'Fica à parte, fora dos trechos']]],
   ['q', 'O mesmo evento veio em dois alimentadores?', 'Mesmo ativo, mesmo dia e mesma hora.', 'ativo + dia + hora iguais', 'sim', 'Conta 1 no trecho'],
   ['p', 'Calcula o CHI', 'Clientes sem energia vezes o tempo parado, passo a passo.', 'soma de clientes × horas'],

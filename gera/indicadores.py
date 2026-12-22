@@ -23,7 +23,7 @@ def tudo(pasta):
         for r in s["nae"]:
             y = r[1] // 10 ** 8; nan[y] += 1
             if y == ano: q = nae["%dn%02d" % (pt[r[9]][3], r[1] // 10 ** 6 % 100)]; q[0] += 1; q[1] += r[5]; q[2] += r[6]; q[3] += r[7]; q[4] += r[11]; q[5] += r[12]      # só os passos que valem no DEC e no FEC: a mesma ocorrência pode ter passo expurgado e passo que conta
-        I[al] = dict(ab={q: [sum(o[9][c] for o in d["os"] if o[1] == q) for c in range(3)] for q in ("criada", "pendente")}, faixa=dict(fx), ins={k: v for k, v in ins.items() if any(v)}, man=dict(man), ger=dict(ger), nae={k: [v[0], round(v[1], 1), round(v[2], 5), round(v[3], 5), round(v[4], 1), round(v[5], 1)] for k, v in nae.items()}, nan=dict(nan), os=sum(1 for o in d["os"] if o[1] == "feita" and not o[11]), insp=sum(1 for r in s.get("ins", ()) if r[2]))
+        I[al] = dict(ab=d["ab"], faixa=dict(fx), ins={k: v for k, v in ins.items() if any(v)}, man=dict(man), ger=dict(ger), nae={k: [v[0], round(v[1], 1), round(v[2], 5), round(v[3], 5), round(v[4], 1), round(v[5], 1)] for k, v in nae.items()}, nan=dict(nan), os=sum(1 for o in d["os"] if o[1] == "feita" and not o[11]), insp=sum(1 for r in s.get("ins", ()) if r[2]))
     with open(os.path.join(G.RAIZ, "base", "conjuntos.json"), encoding="utf-8") as f: C = json.load(f)
     onde = collections.defaultdict(collections.Counter); cons = dict(polo=collections.Counter(), reg=collections.Counter(), to=0); reg = {a[2]: a[3] for a in R["als"]}
     for a in R["als"]:

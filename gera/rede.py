@@ -7,7 +7,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 import gis as G
 
-RESERVA_M, PONTE_M, TOCO_FRAC, TOCO_M, ATIVO_M = 3.0, 5.0, .10, 25.0, 30.0
+RESERVA_M, TOCO_FRAC, TOCO_M, ATIVO_M = 3.0, .10, 25.0, 30.0
 ku = lambda p: (round(p[0] * 1000), round(p[1] * 1000))          # vértice com precisão de 1 mm
 
 
@@ -44,18 +44,21 @@ def liga(R, con, e):
     for s in range(N):
         EA[s] = nid.setdefault(ku(R.pts[s][0]), len(nid)); EZ[s] = nid.setdefault(ku(R.pts[s][-1]), len(nid))
     R.nid, R.EA, R.EZ, NN = nid, EA, EZ, len(nid); R.NN = NN; par = R.par = list(range(NN + 2 * N)); find = lambda x: _acha(par, x)
-    vxy = [None] * NN
+    vxy, meio = [None] * NN, {}
     for k, n in nid.items(): vxy[n] = (k[0] / 1000.0, k[1] / 1000.0)
     for est, b in con.execute("select Estado, geom from jumpers_mt"):
         p = [q for l in G.geom(b) for q in l] if est != "Removed" else ()
-        if len(p) > 1 and ku(p[0]) in nid and ku(p[-1]) in nid:
-            a, z = find(nid[ku(p[0])]), find(nid[ku(p[-1])])
+        if len(p) > 1:
+            for k in (ku(p[0]), ku(p[-1])):                        # jumper ligado em outro jumper: o ponto entre os dois não é ponta de vão, mas liga
+                if k not in nid and k not in meio: meio[k] = len(par); par.append(len(par))
+            a, z = (find(nid.get(k, meio.get(k))) for k in (ku(p[0]), ku(p[-1])))
             if a != z: par[a] = z
     pontas = collections.defaultdict(list)
     for s in range(N): pontas[EA[s]].append((s, 0)); pontas[EZ[s]].append((s, 1))
     R.chaves, R.na_ends, na_vert = [], {}, set()
     for i, nome, normal, sub, al, elo, rota, b in e.execute('select Id, Name, "Estado Normal", "Style Subcode", Alimentador, "Cap. do dispositivo de Proteção E S", UTM_ROTA, geom '
                                                            'from equipamentos_isolacao where "Tipo de Rede"=\'MV\''):
+        if "Removid" in (sub or ""): continue
         g = G.geom(b); v = [float(x) for x in re.findall(r"-?\d+\.?\d*", rota or "")]; a, z = ((v[0], v[1]), (v[-2], v[-1])) if len(v) >= 4 else (None, None)
         pt = g[0][0] if g else a
         if not pt: continue
@@ -179,7 +182,7 @@ def orienta(R):
     fontes(R, comp, pedacos); na_par = collections.defaultdict(list)
     for (s, l), nome in R.na_ends.items():
         p, o = R.NN + 2 * s + l, _acha(R.par, R.EZ[s] if l else R.EA[s]); na_par[p].append((o, nome)); na_par[o].append((p, nome))
-    R.up, R.pai, R.dist, R.ponte, R.sem_lig = [None] * N, [None] * N, [0.0] * N, collections.defaultdict(list), []
+    R.up, R.pai, R.dist, R.sem_lig = [None] * N, [None] * N, [0.0] * N, []
     for al, ss in R.por_al.items():
         meu, pred, ok = set(ss), {}, set()
         def anda(raiz, d0, p0):
@@ -206,23 +209,16 @@ def orienta(R):
                         if t in sobra and t not in vis: vis.add(t); p.append(t)
             cs.append((c, nc))
         while cs := [c for c in cs if any(R.up[s] is None for s in c[0])]:
-            esc = None; ja = sorted(ok); T = cKDTree(np.array([R.xy[n] for n in ja])) if ja else None
-            for k, (c, nc) in enumerate(cs):                        # 1) falta um jumper no cadastro: até 5 m e no mesmo poste
-                for n in sorted(nc):
-                    if not R.postes_no.get(n) or n in na_par: continue
-                    for i in T.query_ball_point(R.xy[n], PONTE_M) if T else ():
-                        v = ja[i]; d = math.dist(R.xy[n], R.xy[v])
-                        if v not in na_par and R.postes_no.get(v, set()) & R.postes_no[n] and (esc is None or d < esc[1]): esc = "ponte", d, k, n, v, None
-            if not esc: esc = next((("na", 0.0, k, n, o, nome) for k, (c, nc) in enumerate(cs) for n in sorted(nc) for o, nome in na_par.get(n, ()) if o in ok), None)       # 2) atrás de NA
-            if not esc:                                            # 3) sem ligação no GIS: só para ordenar, fica marcado
+            ja = sorted(ok); T = cKDTree(np.array([R.xy[n] for n in ja])) if ja else None
+            esc = next((("na", 0.0, k, n, o, nome) for k, (c, nc) in enumerate(cs) for n in sorted(nc) for o, nome in na_par.get(n, ()) if o in ok), None)       # 1) atrás de NA
+            if not esc:                                            # 2) sem ligação no GIS: só para ordenar, fica marcado
                 for k, (c, nc) in enumerate(cs):
                     q = sorted(nc)[:2000]; d, j = T.query(np.array([R.xy[n] for n in q])); i = int(d.argmin())
                     if esc is None or d[i] < esc[1]: esc = "sem", float(d[i]), k, q[i], ja[int(j[i])], None
             tipo, d, k, raiz, v, nome = esc; c, _ = cs.pop(k); pai = pred.get(v); d0 = (R.dist[pai] if pai is not None else 0.0) + d
-            if tipo == "ponte": R.ponte[(al, v)].append(raiz); anda(raiz, d0, pai)
-            else: R.sem_lig.append((al, round(sum(R.m[s] for s in c) / 1000, 3), "atrás da NA " + nome if tipo == "na" else "sem ligação no GIS")); anda(raiz, d0, None)
+            R.sem_lig.append((al, round(sum(R.m[s] for s in c) / 1000, 3), "atrás da NA " + nome if tipo == "na" else "sem ligação no GIS")); anda(raiz, d0, None)
             for s in c:
-                if R.up[s] is None: R.up[s], R.pai[s], R.dist[s] = R.n1[s], pai if tipo == "ponte" else None, d0 + R.m[s]
+                if R.up[s] is None: R.up[s], R.dist[s] = R.n1[s], d0 + R.m[s]
         for s in ss:                                               # vão com as duas pontas no mesmo nó
             if R.up[s] is None: p = pred.get(R.n1[s]); R.up[s], R.pai[s], R.dist[s] = R.n1[s], p, R.dist[p] if p is not None else 0.0
 

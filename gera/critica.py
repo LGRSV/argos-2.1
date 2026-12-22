@@ -7,7 +7,7 @@ VEG = re.compile(r"(ARVORE|EUCALIPTO)"); num = lambda s: float("0" + s.strip().r
 
 
 def le(pasta, ano):
-    """{ocorrência: passos}. Passo repetido em dois arquivos conta uma vez, pelo arquivo do mês da competência."""
+    """{ocorrência: passos}. Só sai a linha idêntica, que vem nos dois arquivos na virada do mês: o mesmo passo tem uma linha para rural e outra para urbano, e uma para cada hora de volta."""
     oc, ate = collections.OrderedDict(), None
     for f in sorted(glob.glob(os.path.join(pasta, "Critica-CHEIO_*-%d.txt" % ano))):
         if getattr(os.stat(f), "st_file_attributes", 0) & 0x401000: raise OSError("arquivo só na nuvem, não baixei: " + os.path.basename(f))      # OneDrive: só lê o que já está neste PC
@@ -19,7 +19,7 @@ def le(pasta, ano):
                 except ValueError: continue
                 ate = max(ate or ini, ini); causa, sub = G.sem_acento(g(x, "DES_CAUSA_INTER_CAU")), G.sem_acento(g(x, "DES_SUB_CAUSA_INTER_SCR")); mes = g(x, "DTA_CMPT_HDE")
                 if "MEIO AMBIENTE" not in causa or not VEG.match(sub): continue
-                k = g(x, "NUM_SEQ_OPER_INIC_HDE"); p = (g(x, "NUM_PASSO_INIC_HDE"), g(x, "NUM_PASSO_FIM_HDE"), g(x, "COD_ELE_INTERROMPIDO"), g(x, "COD_ALIMENTADOR"), g(x, "COD_CONJUNTO"), g(x, "LOCALIDADE"), g(x, "DTA_ABERT")); o = oc.setdefault(k, dict(passos={}, mes="20" + mes[6:8] + mes[3:5], sub=sub.capitalize(), al=g(x, "COD_ALIMENTADOR"), bt="BT" in g(x, "DES_ORIG_ORI"), col=g(x, "TIPO_INTER_KTI") == "COLETIVO"))
+                k = g(x, "NUM_SEQ_OPER_INIC_HDE"); p = tuple(x); o = oc.setdefault(k, dict(passos={}, mes="20" + mes[6:8] + mes[3:5], sub=sub.capitalize(), al=g(x, "COD_ALIMENTADOR"), bt="BT" in g(x, "DES_ORIG_ORI"), col=g(x, "TIPO_INTER_KTI") == "COLETIVO"))
                 o["passos"].setdefault(p, dict(ini=ini, tipo=g(x, "COD_ELE_REDE_PROBLEMA"), prob=g(x, "COD_ELE_PROBLEMA"), abriu=g(x, "COD_ELE_INTERROMPIDO"), abr=g(x, "ABRANGÊNCIA") if "ABRANGÊNCIA" in I else x[9].strip(), cons=num(g(x, "QTD_CONS_INTER_FAT")), dur=num(g(x, "DURACAO")), dec=num(g(x, "QTD_IDEC_CONJ")), fec=num(g(x, "QTD_IFEC_CONJ"))))
     return oc, ate
 

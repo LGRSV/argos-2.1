@@ -22,7 +22,7 @@ def tudo(R, FX, ULT, pasta, bases, bt=None, IN=(), ULTI=None, ram=None):
     for t, x in enumerate(T): por[x["al"]].append(t)
     for i, o in enumerate(FX):
         for a in {R.al[s] for s in o["vaos"]} or {o["al"]}: osal[a].add(i)
-    novos, rep = repetidas(R, FX)
+    novos, rep = repetidas(R, FX); AB = abertas(R, FX)
     for s in range(R.N):
         o = ULT[s]; d = FX[o]["dia"].year * 100 + FX[o]["dia"].month if o is not None else 0; fx[R.trecho[s]][int(FX[o]["dia"].strftime("%Y%m%d")) if d else 0] += R.m[s]; fi[R.trecho[s]][int(IN[ULTI[s]]["dia"].strftime("%Y%m%d")) if ULTI and ULTI[s] is not None else 0] += R.m[s]; est[d][R.classe[s] - 1] += R.m[s]; b = bb.setdefault(R.al[s], [90, 180, -90, -180])
         for la, lo in (R.geo[s][0], R.geo[s][-1]): b[0] = min(b[0], la); b[1] = min(b[1], lo); b[2] = max(b[2], la); b[3] = max(b[3], lo)
@@ -33,10 +33,10 @@ def tudo(R, FX, ULT, pasta, bases, bt=None, IN=(), ULTI=None, ram=None):
         c = CAD[a]; als.append([a, c["se"], c["polo"], c["reg"], [round(v, 4) for v in bb[a]], [round(v) for v in km], n, round((bt or {}).get(a, 0)), round((ram or {}).get(a, 0))])
         tr = [[t + 1, T[t]["nome"], T[t]["classe"], T[t]["ini"], T[t]["fim"][:8], len(T[t]["fim"]), round(T[t]["m"]), T[t]["fases"], [MU[m][0] for m in T[t]["mun"] if m in MU], {str(d): round(m) for d, m in sorted(fx[t].items(), reverse=True)}, T[t]["cima"], meio(R, T[t]["vaos"]), {str(k): round(m) for k, m in fi[t].items() if k}] for t in ts]
         L = sorted((FX[i] for i in osal[a]), key=lambda o: str(o["dia"] or o["criada"] or ""), reverse=True)
-        grava(f"{pasta}/al/{a}.json", dict(al=a, **c, tr=tr, os=[[o["os"], o["sit"], str(o["dia"] or ""), str(o["criada"] or ""), o["km"], o["km_rede"], o["como"], of(o["ini"]), of(o["fim"]), [o["m"].get(k, 0) for k in (1, 2, 3)], o["av"], o["parcial"], o["mae"], centro(R, o), onde(R, o, a), novos[o["os"]], rep.get(o["os"])] for o in L]))
+        grava(f"{pasta}/al/{a}.json", dict(al=a, **c, tr=tr, ab={q: [round(m) for m in w] for q, w in AB[a].items()}, os=[[o["os"], o["sit"], str(o["dia"] or ""), str(o["criada"] or ""), o["km"], o["km_rede"], o["como"], of(o["ini"]), of(o["fim"]), [o["m"].get(k, 0) for k in (1, 2, 3)], o["av"], o["parcial"], o["mae"], centro(R, o), onde(R, o, a), novos[o["os"]], rep.get(o["os"])] for o in L]))
     q = collections.Counter()
     for s, m in zip(R.classe, R.m): q[s] += m
-    grava(pasta + "/resumo.json", dict(bases=bases, km=[round(q[k]) for k in (1, 2, 3)], abertas=abertas(FX), bt=round(sum((bt or {}).values())), ramal=round(sum((ram or {}).values())), faixa={str(d): [round(v) for v in w] for d, w in sorted(est.items(), reverse=True)}, als=als,
+    grava(pasta + "/resumo.json", dict(bases=bases, km=[round(q[k]) for k in (1, 2, 3)], abertas={q: [round(sum(w[q][i] for w in AB.values())) for i in range(3)] for q in ("criada", "pendente")}, bt=round(sum((bt or {}).values())), ramal=round(sum((ram or {}).values())), faixa={str(d): [round(v) for v in w] for d, w in sorted(est.items(), reverse=True)}, als=als,
                                        regras=dict(prazo=bases.pop("_prazo"), avisa=bases.pop("_avisa"))))
     return len(als)
 
@@ -75,11 +75,11 @@ def repetidas(R, FX):
     return novos, rep
 
 
-def abertas(FX):
-    """Metros das OS de faixa ainda não feitas, por situação e classe."""
-    k = {}
-    for o in FX:
-        if o["sit"] in ("criada", "pendente"): v = k.setdefault(o["sit"], [0, 0, 0]); k[o["sit"]] = [a + o["m"].get(c, 0) for c, a in zip((1, 2, 3), v)]
+def abertas(R, FX):
+    """Metros das OS de faixa ainda não feitas em cada alimentador, por situação e classe. Vão que está em duas OS conta uma vez."""
+    k = collections.defaultdict(lambda: dict(criada=[0, 0, 0], pendente=[0, 0, 0]))
+    for q in ("criada", "pendente"):
+        for s in {s for o in FX if o["sit"] == q for s in o["vaos"]}: k[R.al[s]][q][R.classe[s] - 1] += R.m[s]
     return k
 
 

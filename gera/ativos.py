@@ -9,12 +9,12 @@ def tudo(R, trafos, pasta):
     from scipy.spatial import cKDTree
     os.makedirs(pasta + "/at", exist_ok=True)
     with open(os.path.join(G.RAIZ, "base", "municipios.json"), encoding="utf-8") as f: MU = json.load(f)
-    A = collections.defaultdict(list); abre = {R.disp[s]: s for s in reversed(R.ordem) if R.age[s]}; mu = lambda s: MU.get(R.mun[s], [""])[0]; F = {1: "Monofásico", 2: "Bifásico", 3: "Trifásico"}; fase = lambda s: F.get(len(set(R.fase[s].upper()) & set("ABC")), "")
+    A = collections.defaultdict(list); abre = {R.disp[s]: s for s in reversed(R.ordem) if R.disp[s]}; mu = lambda s: MU.get(R.mun[s], [""])[0]; F = {1: "Monofásico", 2: "Bifásico", 3: "Trifásico"}; fase = lambda s: F.get(len(set(R.fase[s].upper()) & set("ABC")), "")
     def poe(s, *x): A[R.al[s]].append([*x, R.trecho[s] + 1, fase(s), mu(s), int(R.urb[s])])
     for n, c in R.chave.items():
         ss = R.adj.get(c["no"], ()); s = abre.get(n); cima = next((x for x in ss if R.al[x] in c["al"] and R.up[x] != c["no"]), None) if ss else None; s0 = cima if cima is not None else s if s is not None else ss[0] if ss else None
         if s0 is None: continue
-        la, lo = G.utm_ll(*c["xy"]); k = "RL" if c["tipo"] == "RD" and n.startswith("79") else "RO" if c["tipo"] == "RD" else c["tipo"]; poe(s if s is not None else s0, n, k, "" if c["elo"] in ("0",) else str(c["elo"] or "").replace(".", ","), int(c["aberta"]), R.classe[s] if s is not None else 0, round(la, 5), round(lo, 5))
+        la, lo = G.utm_ll(*c["xy"]); k = "RL" if c["tipo"] == "RD" and n.startswith("79") else "RO" if c["tipo"] == "RD" else c["tipo"]; poe(s if s is not None else s0, n, k, "" if c["elo"] in ("0",) else str(c["elo"] or "").replace(".", ","), int(c["aberta"]), R.classe[s] if s is not None and R.age[s] else 0, round(la, 5), round(lo, 5))
     ns = list(R.adj); T = cKDTree(np.array([R.xy[n] for n in ns])); d, k = T.query(np.array([t[5] for t in trafos]), distance_upper_bound=60)
     for t, dd, kk in zip(trafos, d, k):
         if dd > 60: continue

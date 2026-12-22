@@ -24,7 +24,7 @@ def monta(R):
         if t is None:
             d = isinstance(k, tuple); poste = (R.pp[s][0] if R.up[s] == R.n1[s] else R.pp[s][1]) or ""
             t = por[(a, c, k)] = len(T); T.append(dict(al=a, classe=c, ini="DJ " + a if c == 1 else ("poste " + poste if poste else "derivação") if d else k, tipo="DJ" if c == 1 else "poste" if d else R.chave[k]["tipo"] if k in R.chave else "",
-                                                       cima=R.dono[s] if d else None, dist=R.dist[s] - R.m[s], vaos=[], pai=R.trecho[p] if p is not None else None))
+                                                       cima=R.prot[s] if d else None, dist=R.dist[s] - R.m[s], vaos=[], pai=R.trecho[p] if p is not None else None))
         R.trecho[s] = t; T[t]["vaos"].append(s)
     ord_ = collections.defaultdict(list)
     for t, x in enumerate(T): ord_[(x["al"], x["classe"])].append(t)
@@ -54,4 +54,11 @@ def confere(R):
     if (n := sum(1 for x in T if x["classe"] == 2 and not x["ini"].startswith("79"))): e.append("%d trechos T2 que não começam em religador 79" % n)
     if (n := sum(1 for s in range(R.N) if R.trecho[s] is None)): e.append("%d vãos sem trecho" % n)
     if len({(x["al"], x["nome"]) for x in T}) != len(T): e.append("nome de trecho repetido no alimentador")
+    # o começo e o sentido de cada alimentador (revisão de 22/12/2026: três começavam no trafo de um cliente e nada barrava)
+    por, livre = collections.defaultdict(list), {R.al[s] for s in R.raiz if not R.blo[s]}; f = lambda s: len(set(R.fase[s].upper()) & set("ABC"))
+    for s in range(R.N): por[R.blo[s]].append(s)
+    if (L := sorted({R.al[s] for s in R.raiz} - livre)): e.append("começam depois de uma chave: " + ", ".join(L))
+    if (L := [n for n, c in R.chave.items() if not c["aberta"] and (v := [s for s in por.get(n, ()) if c["no"] in (R.n1[s], R.n2[s]) and R.n1[s] != R.n2[s]]) and not any(R.up[s] == c["no"] for s in v)]): e.append("%d chaves com o sentido virado: %s" % (len(L), ", ".join(L[:8])))
+    if (L := [R.vid[s] for s in range(R.N) if R.pai[s] is not None and f(s) == 3 and f(R.pai[s]) == 1]): e.append("%d vãos trifásicos depois de um monofásico: %s" % (len(L), ", ".join(map(str, L[:8]))))
+    if R.sem_lig: e.append("pedaços sem ligação: %s" % R.sem_lig)
     return e
