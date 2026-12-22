@@ -1,7 +1,7 @@
 """Refaz tudo, das bases até os arquivos da tela, numa pasta nova; só troca a que está valendo se nenhum dado encolheu e os números baterem.
 Uso: tudo.py            O GIS só é relido quando a base dele muda. Roda em prioridade baixa para não atrapalhar quem está no PC."""
 import collections, datetime as dt, glob, json, os, pickle, re, shutil, sqlite3, struct, subprocess, sys, time
-import gis as G, rede as RE, classe as C, trechos as TR, os_rede as O, critica as N, mapa as M, paineis as PA, servicos as SV, net as NE, ativos as AT
+import gis as G, rede as RE, classe as C, trechos as TR, os_rede as O, critica as N, mapa as M, paineis as PA, servicos as SV, net as NE, ativos as AT, indicadores as IN_, busca as BU
 
 NOME_BT = {"LD03010153": "LD03020023", "AL01090074": "LD04028074"}      # alimentador que na baixa tensão ainda tem o nome antigo
 
@@ -33,7 +33,7 @@ def main():
     for a in range(2023, dos.year + 1): oc, u = N.le(G.local("critica"), a); NA += N.liga(R, A, oc); ate = u or ate
     diz("NAE até %s: %d" % (ate, len(NA))); QU = SV.queimadas(R, os.path.join(G.local("incendio"), "redes", "incendios.json"), os.path.join(G.local("incendio"), "focos", "al")); bt, linhas = baixa_tensao(); diz("queimadas %d, focos %d, BT %.0f km" % (len(QU["inc"]), len(QU["foco"]), sum(bt.values()) / 1000))
     M.rede(R, FX, ULT, IN, ULTI, arq("rede.pmtiles")); M.ativos(R, TF, arq("ativos.pmtiles")); M.baixa(linhas(), arq("bt.pmtiles")); M.municipios(arq("municipios.json"), .0011); diz("mapa")
-    f = X["faixa"]; PA.tudo(R, FX, ULT, novo, {"gis": str(dgis), "os": str(dos), "critica": str(ate)[:10], "_prazo": f["prazo_meses"], "_avisa": f["avisa_antes_meses"]}, bt, IN, ULTI); SV.tudo(R, IN, ULTI, GE, MA, NA, QU, novo, dos.year); NE.tudo(R, FX, ULT, IN, ULTI, novo); AT.tudo(R, TF, novo); diz("painéis, serviços, rede da tela e busca")
+    f = X["faixa"]; PA.tudo(R, FX, ULT, novo, {"gis": str(dgis), "os": str(dos), "critica": str(ate)[:10], "_prazo": f["prazo_meses"], "_avisa": f["avisa_antes_meses"]}, bt, IN, ULTI); SV.tudo(R, IN, ULTI, GE, MA, NA, QU, novo, dos.year); NE.tudo(R, FX, ULT, IN, ULTI, novo); AT.tudo(R, TF, novo); IN_.tudo(novo); diz("painéis, serviços e rede da tela"); diz("busca", BU.tudo(R, A, TF, d, novo))
     with open(arq("versao.json"), "w") as h: json.dump({"v": time.strftime("%m%d%H%M")}, h)
     T = os.path.join(G.RAIZ, "testes"); vale = G.local("dados")
     for t in (["queda.py", vale, novo], ["numeros.py", novo], ["privacidade.py", novo]):

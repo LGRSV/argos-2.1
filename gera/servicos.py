@@ -6,7 +6,7 @@ import gis as G, mapa as M
 
 DEP = {"DCMD": "D", "DEOP": "O", "DMSL": "S"}; SIT = {"vencida": "V", "a fazer": "P", "no prazo": "E", "fora do prazo": "F"}
 
-SIGLA = set("MT BT AT RD RDR RDU LD LT SE LM LV LE EED LDAT SIGFI TAP NR ETO MC MP DMSL PCB´S KV DJ RR".split())
+SIGLA = set("MT BT AT RD RDR RDU LD LT SE LM LV LE EED LDAT SIGFI TAP NR ETO MC MP DMSL PCB´S KV DJ RR NS".split())
 AC = dict(ARVORE="árvore", SUBSTITUICAO="substituição", MANUTENCAO="manutenção", INSTALACAO="instalação", CONEXAO="conexão", PENDENCIA="pendência", FORCA="força", MUTUO="mútuo", RELE="relé", NOTIFICACAO="notificação", CONSTRUCAO="construção", INSPECAO="inspeção", MEDIO="médio", TERMOGRAFICA="termográfica", DISTR="distribuição", A="a")
 
 

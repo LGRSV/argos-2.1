@@ -178,7 +178,10 @@ mapa: {n: 'Mapa único', f: 'Um mapa só, de satélite, na tela inteira, com a c
   ['p', 'Mostra os ativos conforme chega perto', 'De longe só subestação e religador. De perto, chaves, trafos e postes.', 'subestação aparece sempre']],
   c: ['Camada nova já nasce com T1, T2, T3 e BT, legenda, clique e Excel. Isso é do mapa, não da camada.']},
 
-painel: {n: 'Painel do alimentador', f: 'O resumo do alimentador ao lado do mapa, como na Clássica.', s: [
+painel: {n: 'Painel do alimentador e do polo', f: 'O resumo do alimentador, do polo, da regional ou do Tocantins ao lado do mapa.', s: [
+  ['r', 'O que você quer ver?', '', [['Um alimentador', 'Clica nele no mapa ou busca pelo código'], ['Um polo ou regional', 'Escolhe lá em cima, junto do T1, T2 e T3'], ['O Tocantins', 'A mesma lista, a primeira opção']]],
+  ['p', 'No polo, mostra os indicadores', 'NAE, DEC, FEC, faixa vencida ou sem registro, manutenção, inspeção e OS geradas vencidas. Clicar num deles muda o mapa e põe os alimentadores em ordem.', 'soma dos alimentadores do polo'],
+  ['p', 'Calcula o DEC e o FEC do polo', 'Consumidor × hora e consumidores interrompidos, divididos pelos consumidores do polo. Não é a soma do DEC de cada conjunto.', 'consumidor × hora ÷ consumidores'],
   ['p', 'Mostra as classes', 'Quantos trechos e quantos km tem em T1, T2, T3 e BT.', 'soma da tabela única'],
   ['p', 'Mostra a faixa', 'Por ano ou por vencimento, com os km e a taxa de cobertura do T1.', 'mesma conta do mapa'],
   ['p', 'Mostra OS, inspeção e NAE', 'Cada uma com a sua lista. Clicar leva ao lugar no mapa.', 'mesma lista do Excel'],
@@ -212,7 +215,7 @@ rank: {n: 'Rankings e priorizador', f: 'Diz o que limpar primeiro, com a conta a
 busca: {n: 'Busca', f: 'Um campo só, no olho do ARGOS, acha qualquer coisa e leva até ela no mapa.', s: [
   ['p', 'Entende o que você digitou', 'Ativo, poste, alimentador, OS, SS, unidade consumidora, município, polo ou coordenada.', 'a partir de 2 ou 3 letras'],
   ['q', 'Tem mais de um resultado?', '', 'parte do código', 'sim', 'Mostra a lista e você escolhe'],
-  ['p', 'Leva até o lugar', 'Aproxima, marca o ponto e abre a ficha, sem sair do mapa.', 'mesmo mapa'],
+  ['p', 'Mostra o lugar', 'Marca o ponto e abre a ficha. Não dá zoom nem troca de alimentador; Ctrl + Z volta para onde você estava.', 'mesmo mapa, mesmo zoom'],
   ['p', 'Diz onde está', 'Alimentador, trecho e classe.', 'mesma classe do mapa']],
   c: ['Aceita várias OS de uma vez, coladas do Excel.']}
 };

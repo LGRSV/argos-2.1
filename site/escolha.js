@@ -1,5 +1,6 @@
 // Ctrl+M: escolher o que limpar ou relatar, direto no mapa.
 // Clicar pega o trecho inteiro. Clicar de novo numa parte tira só ela. Ponto a ponto marca o caminho pelo fio entre dois cliques.
+import {indice, postes} from './busca.js';
 import {soma, tira, comum, tem} from './rede.js';
 import {descreve, kmzDe, naParte} from './selecao.js';
 import {baixa} from './xlsx.js';
@@ -50,6 +51,7 @@ export function escolha({E, AL, SV, R: RS, map, le, redeDe, avisa, folga, abre, 
   // ---------------------------------------------------------------- tela
   const S = () => X.S ||= X.R && X.rec.size ? descreve(X.R, X.d, X.at, AL.get(X.al), X.rec, {leve: X.leve, pesada: X.pesada}, X.pontas, RS.regras.prazo) : null;
   function desenha() {
+    if (!map.style) return;
     const F = !X.on ? [...E.corte].flatMap(([, c]) => c.R.linhas(c.rec).map(p => fc([{p, c: c.c}], '')[0])) : (s => s ? s.linhas.flatMap(l => fc([l], l.k)) : [])(S()); for (const c of ['exb', 'exl']) map.setLayoutProperty(c, 'visibility', F.length ? 'visible' : 'none'); map.getSource('ex').setData({type: 'FeatureCollection', features: F}); if (X.on && X.R) pontos();
     map.getSource('exs').setData({type: 'FeatureCollection', features: X.on ? salvas().filter(f => f.id !== X.aberta).slice(0, 60).flatMap(f => (f.geo ? [...f.geo.s, ...f.geo.l, ...f.geo.p] : []).map(l => ({type: 'Feature', properties: {n: f.nome}, geometry: {type: 'LineString', coordinates: l.map(p => [p[1], p[0]])}}))) : []});
   }
@@ -95,7 +97,7 @@ export function escolha({E, AL, SV, R: RS, map, le, redeDe, avisa, folga, abre, 
   const traz = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json'; i.onchange = async () => { try { const n = JSON.parse(await i.files[0].text()).filter(f => f && f.id && f.al && (f.r || f.runs)), l = ls(CH), t = new Set(salvas().map(f => f.id)), m = n.filter(f => !t.has(f.id)); localStorage.setItem(CH, JSON.stringify([...l, ...m])); avisa(`${m.length} faixas trazidas`); tudo(); } catch { avisa('Este arquivo não tem faixas salvas do ARGOS'); } }; i.click(); };
   // código de ativo ou número de poste digitado: vale no alimentador aberto; sem ele, a busca diz de qual é
   const lugar = async (n, al) => { n = n.replace(/\D/g, ''); if (!n) return null; if (!X.R || al && al !== X.al) { const q = al ? [[0, 0, al]] : await buscaAtivo(n); if (!q.length) return null; await abre(q[0][2], null, false); E.sel.clear(); E.trecho = null; await troca(q[0][2]); if (!X.R) return null; } const p = X.R.acha(n); if (p) return p; const t = X.at.find(x => x[0].replace(/^0+/, '') === n.replace(/^0+/, '')), q = t && X.R.perto(t[5], t[6], 80); return q && X.R.encaixa(q, 8); };
-  const buscaAtivo = async n => { const I = await le('busca/_.json').catch(() => []); for (const z of [n, '0' + n, '00' + n]) { const k = I.find(k => z.startsWith(k)); if (!k) continue; const L = (await le(`busca/${k}.json`).catch(() => [])).filter(x => x[0] === z); if (L.length) return L; } return []; };
+  const poste = postes(indice(le)), buscaAtivo = async n => { const I = await le('busca/_.json').catch(() => []); for (const z of [n, '0' + n, '00' + n]) { const k = I.find(k => z.startsWith(k)); if (!k) continue; const L = (await le(`busca/${k}.json`).catch(() => [])).filter(x => x[0] === z); if (L.length) return L; } const p = await poste(n); return p && p.t ? [[p.n, 'PO', p.al]] : []; };
   function aplica(a, b) {
     const R = X.R; if (X.ferr === 'ativo' || !b) { const A = R.inteiro(R.adiante(a.i)); if (a.d > .01) A.set(a.i, [[a.d, R.m[a.i]]]); poe(soma(X.rec, A)); } else { const c = R.caminho(a, b); if (!c) return avisa('Não há ligação pelo fio entre estes dois pontos'); const k = X.ferr; if (k === 'tira') poe(tira(X.rec, c)); else if (k === 'leve') poe(soma(X.rec, c), soma(X.leve, c), tira(X.pesada, c), X.pontas); else if (k === 'pesada') poe(soma(X.rec, c), tira(X.leve, c), soma(X.pesada, c), X.pontas); else poe(soma(X.rec, c), X.leve, X.pesada, X.rec.size ? null : [a, b]); }
     X.ini = null; tudo(); mostra(); return true;
@@ -105,5 +107,8 @@ export function escolha({E, AL, SV, R: RS, map, le, redeDe, avisa, folga, abre, 
   // ativo achado na busca vira começo ou fim do caminho
   async function daBusca(al, cod, fim) { if (!['ponto', 'leve', 'pesada', 'tira'].includes(X.ferr)) X.ferr = 'ponto'; const p = await lugar(cod, al); if (!p) return avisa('Não achei este ativo na rede'); if (fim && X.ini) return aplica(X.ini, p); X.ini = p; tudo(); }
   addEventListener('keydown', e => { const c = e.ctrlKey || e.metaKey, dig = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || document.querySelector('dialog[open]'); if (c && e.key.toLowerCase() === 'm') { e.preventDefault(); return entra(); } if (c && e.key.toLowerCase() === 'i' && !e.shiftKey) { e.preventDefault(); return entra(null, null, ['man']); } if (!X.on || dig) return; if (c && e.key.toLowerCase() === 'z') { e.preventDefault(); e.stopImmediatePropagation(); return e.shiftKey ? desfaz('frente', 'volta') : desfaz(); } if (c && e.key.toLowerCase() === 'y') { e.preventDefault(); return desfaz('frente', 'volta'); } const tk = !c && !e.altKey && Object.keys(FERR).find(k => FERR[k][2] === e.key.toUpperCase()); if (tk) { X.ferr = tk; X.ini = null; return tudo(); } if (e.key === 'Escape') { if (!$('busca').hidden) return; e.stopImmediatePropagation(); if (X.ini) { X.ini = null; tudo(); } else if (X.ferr !== 'trecho') { X.ferr = 'trecho'; tudo(); } else sai(); } }, true);
-  $('exe').onclick = () => entra(); return {entra, sai, move, clica, corta, espia, desenha, daBusca, ligada: () => X.on, X, S, dados, gera};
+  // guarda a escolha quando a página precisa se renovar (versão nova, placa de vídeo reiniciada) e põe de volta depois
+  const rascunho = () => X.on && X.R && X.rec.size ? {al: X.al, r: plano(X.rec), l: plano(X.leve), p: plano(X.pesada), pontas: X.pontas && X.pontas.map(p => [p.i, p.d]), aberta: X.aberta} : null;
+  async function retoma(f) { if (!X.on) await entra(f.al); await troca(f.al); if (!X.R) return; const m = L => { const r = new Map(); for (const [, , x, y, i] of L) if (i < X.R.N) r.set(i, [...(r.get(i) || []), [x * X.R.m[i], y * X.R.m[i]]]); return soma(VZ, r); }; poe(m(f.r), m(f.l), m(f.p), f.pontas ? f.pontas.map(([i, d]) => ({i, d})) : null); X.aberta = f.aberta; tudo(); }
+  $('exe').onclick = () => entra(); return {rascunho, retoma, entra, sai, move, clica, corta, espia, desenha, daBusca, ligada: () => X.on, X, S, dados, gera};
 }

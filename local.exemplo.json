@@ -6,5 +6,7 @@
  "site": "clone do ramo gh-pages",
  "dados": "pasta dos arquivos da tela",
  "bt": "vaos.sqlite da baixa tensão",
- "incendio": "pasta com redes/incendios.json e focos/al"
+ "incendio": "pasta com redes/incendios.json e focos/al",
+ "ss": "ss.sqlite das solicitações de serviço",
+ "assets20": "site/assets do ARGOS 2.0 (modelo do croqui)"
 }

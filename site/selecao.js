@@ -1,5 +1,5 @@
 // Do recorte da rede para o que as saídas precisam (croqui, relatório, KMZ, Excel e texto da OS). Só contas, sem tela.
-import {comum, tem, tira, metros} from './rede.js';
+import {comum, soma, tem, tira, metros} from './rede.js';
 import {zip} from './xlsx.js';
 const FASE = {3: 'Trifásico', 2: 'Bifásico', 1: 'Monofásico'}, TIPO = {RL: 'Religador', RO: 'Religador', FU: 'Fusível', FR: 'Fusível religador', CF: 'Chave faca', CT: 'Chave tripolar', IS: 'Interruptora', TR: 'Transformador', Un: 'Chave'};
 // R rede; d arquivo al/; at lista de ativos; A {cod, se, polo, reg}; rec recorte; marca {leve, pesada} recortes; pontas [{i, d}] do ponto a ponto; prazo meses por classe
@@ -10,12 +10,14 @@ export function descreve(R, d, at, A, rec, marca = {}, pontas = null, prazo = {1
   S.trechos = [...pt.values()].map(({lim, ...o}) => ({...o, ult: datasDe(lim, o.m)[0] || 0})).map(o => ({...o, fase: Object.entries(o.fases).sort((a, b) => b[1] - a[1])[0][0], parte: o.m < o.total - 2, venc: o.ult ? vence(o.ult, prazo[o.c]) : 0})).sort((a, b) => a.c - b.c || b.m - a.m); S.mun = [...mu].sort((a, b) => b[1] - a[1]).map(x => x[0]);
   // pontas: a mais perto e a mais longe do disjuntor, ou as que a pessoa clicou
   const cod = (i, x) => { const L = x < 1 ? R.dev(i) : R.m[i] - x < 1 ? R.filhos[i].flatMap(f => R.dev(f)) : []; return L.length ? {cod: L.find(n => !n.startsWith('33')) || L[0], outros: L} : {}; }, P = (i, x) => { const [la, lo] = R.ponto(i, x), po = R.m[i] - x < 1 ? R.poste[i] : x < 1 && R.pai[i] >= 0 ? R.poste[R.pai[i]] : 0; return {la, lo, poste: po || '', ...cod(i, x), d: R.dist[i] - R.m[i] + x, i}; };
-  let a = pontas && pontas[0], b = pontas && pontas[1]; if (a && b && R.dist[a.i] - R.m[a.i] + a.d > R.dist[b.i] - R.m[b.i] + b.d) [a, b] = [b, a]; if (!a) { const i = vaos.reduce((x, y) => R.dist[y] - R.m[y] + rec.get(y)[0][0] < R.dist[x] - R.m[x] + rec.get(x)[0][0] ? y : x); a = {i, d: rec.get(i)[0][0]}; } if (!b) { const i = vaos.reduce((x, y) => R.dist[y] - R.m[y] + rec.get(y).at(-1)[1] > R.dist[x] - R.m[x] + rec.get(x).at(-1)[1] ? y : x); b = {i, d: rec.get(i).at(-1)[1]}; }
+  const fx = comum(soma(marca.leve || new Map(), marca.pesada || new Map()), rec), on = fx.size ? fx : rec, vo = vaos.filter(i => on.has(i)); if (fx.size && S.ext - R.tamanho(fx) > 1) pontas = null;
+  let a = pontas && pontas[0], b = pontas && pontas[1]; if (a && b && R.dist[a.i] - R.m[a.i] + a.d > R.dist[b.i] - R.m[b.i] + b.d) [a, b] = [b, a]; if (!a) { const i = vo.reduce((x, y) => R.dist[y] - R.m[y] + on.get(y)[0][0] < R.dist[x] - R.m[x] + on.get(x)[0][0] ? y : x); a = {i, d: on.get(i)[0][0]}; } if (!b) { const i = vo.reduce((x, y) => R.dist[y] - R.m[y] + on.get(y).at(-1)[1] > R.dist[x] - R.m[x] + on.get(x).at(-1)[1] ? y : x); b = {i, d: on.get(i).at(-1)[1]}; }
   S.ini = P(a.i, a.d); S.fim = P(b.i, b.d);
   // ativos em cima do escolhido, em ordem a partir do início
   S.ativos = []; for (const x of at) { if (!idx.has(x[7])) continue; const p = R.perto(x[5], x[6], 15, i => rec.has(i)); if (!p || !rec.get(p.i).some(([u, v]) => p.d >= u - 15 && p.d <= v + 15)) continue; S.ativos.push({cod: x[0], tipo: x[1], nome: TIPO[x[1]] || 'Chave', info: x[2], aberta: !!x[3], abre: x[4], la: x[5], lo: x[6], d: Math.round(R.dist[p.i] - R.m[p.i] + p.d - S.ini.d), t: idx.get(R.t[p.i])[1]}); } S.ativos.sort((x, y) => x.d - y.d);
   const near = (p, ok) => S.ativos.filter(ok).map(x => [metros([x.la, x.lo], [p.la, p.lo]), x]).sort((x, y) => x[0] - y[0])[0]; for (const p of [S.ini, S.fim]) if (!p.cod) { const n = near(p, x => x.tipo !== 'TR') || near(p, () => true); if (n && n[0] < 15) p.cod = n[1].cod; }
-  for (const p of [S.ini, S.fim]) p.nome = p.cod ? `${(S.ativos.find(x => x.cod === p.cod) || {nome: 'chave'}).nome} ${p.cod}` : p.poste ? 'poste ' + p.poste : 'ponto na linha';
+  const dj = idx.get(R.t[a.i])[3]; if (!S.ini.cod && !S.ini.poste && S.ini.d < 1 && /^DJ /.test(dj)) S.ini.cod = dj;   // no começo do alimentador a ponta é o disjuntor
+  for (const p of [S.ini, S.fim]) p.nome = /^DJ /.test(p.cod) ? 'disjuntor ' + p.cod.slice(3) : p.cod ? `${(S.ativos.find(x => x.cod === p.cod) || {nome: 'chave'}).nome} ${p.cod}` : p.poste ? 'poste ' + p.poste : 'ponto na linha';
   // linhas para desenhar: o escolhido, por classe e tipo de limpeza, e o resto do alimentador em volta
   const lin = (r, k) => { const q = new Map(); for (const [i, L] of r) { const y = idx.get(R.t[i]); (q.get(y[0]) || q.set(y[0], [y, new Map()]).get(y[0]))[1].set(i, L); } return [...q.values()].flatMap(([y, m]) => R.linhas(m).map(p => ({c: y[2], t: y[1], k, p}))); };
   let resto = rec; S.linhas = []; for (const k of ['pesada', 'leve']) if (marca[k]) { const r = comum(marca[k], resto); S.linhas.push(...lin(r, k)); resto = tira(resto, r); } S.linhas.push(...lin(resto, ''));
@@ -29,10 +31,10 @@ export function emParte(t, c) { if (!c) return t; const z = [...t], por = f => {
 export function naParte(c, t, la, lo, os) { if (!c) return true; if (os) { const x = c.R[os[0]][os[1]]; return !!x && comum(c.R.daOS(x), c.rec).size > 0; } if (!la) return false; const q = c.R.perto(la, lo, 60, i => c.R.t[i] === t); return !!q && tem(c.rec, q.i, q.d); }
 // datas de limpeza ou de inspeção do trecho, da mais nova para a mais velha; pedaço de poucos metros não conta como data do trecho
 export const datasDe = (o, total) => { const L = Object.entries(o).filter(([k]) => +k), g = L.filter(([, m]) => m >= Math.max(50, total * .01)); return (g.length ? g : L).map(([k]) => +k).sort((a, b) => b - a); };
-export const vence = (d, m) => { const n = Math.floor(d / 1e4) * 12 + Math.floor(d / 100) % 100 - 1 + m; return Math.floor(n / 12) * 1e4 + (n % 12 + 1) * 100 + Math.min(28, d % 100); };
+export const vence = (d, m) => { const n = Math.floor(d / 1e4) * 12 + Math.floor(d / 100) % 100 - 1 + m; const a = Math.floor(n / 12), q = n % 12 + 1; return a * 1e4 + q * 100 + Math.min(d % 100, new Date(a, q, 0).getDate()); };
 // texto padrão da OS de limpeza de faixa: o mesmo formato que o ARGOS lê de volta (km, ativo inicial, ativo final, alimentador)
 export function textoOS(S) {
-  const km = (S.leve + S.pesada || S.ext) / 1000, n = km.toLocaleString('pt-BR', {maximumFractionDigits: km < 10 ? 2 : 1}), ate = S.fim.cod ? `até a chave ${S.fim.cod}` : S.trechos.length === 1 && !S.trechos[0].parte ? 'até o final do ramal' : S.fim.poste ? `até o poste ${S.fim.poste}` : 'até o ponto final do croqui';
+  const km = (S.leve + S.pesada || S.ext) / 1000, n = km.toLocaleString('pt-BR', {maximumFractionDigits: km < 10 ? 2 : 1}), ate = S.fim.cod ? `até a chave ${S.fim.cod}` : S.trechos.length === 1 && !S.trechos[0].parte && !(S.leve + S.pesada && S.ext - S.leve - S.pesada > 1) ? 'até o final do ramal' : S.fim.poste ? `até o poste ${S.fim.poste}` : 'até o ponto final do croqui';
   return `Limpeza de Faixa de aproximadamente ${n} km/MT. Chave inicial ${S.ini.cod || (S.ini.poste ? 'poste ' + S.ini.poste : 'conforme croqui')} ${ate}, no alimentador ${S.al}, trecho localizado em ${S.mun[0] || ''}, conforme indicação e coordenadas.`;
 }
 // KMZ para o Google Earth: a linha escolhida, com o tipo de limpeza, os ativos e as duas pontas

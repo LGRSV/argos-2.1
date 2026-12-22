@@ -1,7 +1,7 @@
 // Lê um arquivo PMTiles aos pedaços: baixa só a faixa de bytes do pedaço do mapa que está na tela.
 const gz = async b => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-async function faixa(u, a, n, sinal) {
-  const r = await fetch(u, {headers: {Range: `bytes=${a}-${a + n - 1}`}, signal: sinal});
+async function faixa(u, a, n, sinal, vezes = 3) {
+  let r; try { r = await fetch(u, {headers: {Range: `bytes=${a}-${a + n - 1}`}, signal: sinal}); } catch (e) { if (!vezes || sinal && sinal.aborted) throw e; await new Promise(k => setTimeout(k, 1600 / vezes)); return faixa(u, a, n, sinal, vezes - 1); }      // a internet falhou: tenta de novo
   if (!r.ok) throw new Error(`${u}: ${r.status}`);
   const b = await r.arrayBuffer();
   return r.status === 206 ? b : b.slice(a, a + n);                 // servidor sem leitura por faixa devolve o arquivo inteiro

@@ -18,17 +18,20 @@ export function utm(la, lo, z = Math.floor((lo + 180) / 6) + 1) {
 
 // no começo do alimentador a rede não tem código nem poste: vale o nome que o trecho dali traz, quase sempre o disjuntor (DJ AL01017017)
 function comeco(sel) {
-  const p = sel.ini, l = !p.cod && !p.poste && p.d < 1 && sel.linhas.find(l => l.p[0][0] === p.lo && l.p[0][1] === p.la), n = l ? sel.trechos.find(t => t.n === l.t).ini : '';
+  const p = sel.ini, l = !p.cod && !p.poste && p.d < 1 && sel.linhas.find(l => l.p[0][0] === p.lo && l.p[0][1] === p.la), n = l && sel.trechos.find(t => t.n === l.t)?.ini;
   return /^DJ /.test(n) ? {...p, cod: n, nome: 'disjuntor ' + sel.al} : /^poste /.test(n) ? {...p, poste: n.slice(6), nome: n} : p;
 }
+// o ponto está a até 15 m de uma linha marcada como um dos tipos que têm km?
+const marcado = (sel, p, km = {leve: 1, pesada: 1}) => { const k = Math.cos(p.la * GR); return sel.linhas.some(l => km[l.k] && l.p.some((b, i) => { if (!i) return false; const a = l.p[i - 1], x = (a[0] - p.lo) * k, y = a[1] - p.la, u = (b[0] - a[0]) * k, v = b[1] - a[1], f = Math.max(0, Math.min(1, -(x * u + y * v) / (u * u + v * v || 1))); return Math.hypot(x + f * u, y + f * v) < 14e-5; })); };
 // o que vai no croqui: o recorte do mapa com o que a pessoa mudou por cima (q: ini, fim, mun, leve, pesada, os, obra). resto: km escolhidos que ficaram sem marca
 function confere(sel, q) {
   const km = k => Math.max(0, r3(q[k] == null ? sel[k] / 1000 : +q[k])) || 0, escrito = k => String(q[k] ?? '').trim(), ponta = (k, p) => q[k] && sel.ativos.find(a => a.cod === q[k]) || p;
   let leve = km('leve'), pesada = km('pesada'); const nada = !leve && !pesada; if (nada) pesada = r3(sel.ext / 1000);
-  const ini = ponta('ini', comeco(sel)), fim = ponta('fim', sel.fim), mun = escrito('mun') || sel.mun[0] || '', ramal = !fim.cod && sel.trechos.length === 1 && !sel.trechos[0].parte;
-  let texto = textoOS({...sel, ini, fim, mun: [mun], leve: leve * 1000, pesada: pesada * 1000}); if (leve && pesada) texto = texto.replace('km/MT', `km/MT (${nf(leve, 3)} km leve/expedita + ${nf(pesada, 3)} km pesada/convencional)`);
   const resto = !nada && (sel.leve || sel.pesada) ? r3((sel.ext - (leve && sel.leve) - (pesada && sel.pesada)) / 1000) : 0;
-  return {ini, fim, mun, leve, pesada, resto, nada, texto, os: escrito('os'), obra: escrito('obra'), nIni: ini.cod || ini.nome, nFim: fim.cod || (ramal ? 'FIM DE LINHA' + (fim.poste ? ` (POSTE ${fim.poste})` : '') : fim.nome)};
+  const ini = ponta('ini', comeco(sel)), fim = ponta('fim', sel.fim), mun = escrito('mun') || sel.mun[0] || '', ramal = !fim.cod && !resto && sel.trechos.length === 1 && !sel.trechos[0].parte;
+  let texto = textoOS({...sel, ini, fim, trechos: ramal ? sel.trechos : [], mun: [mun], leve: leve * 1000, pesada: pesada * 1000}); if (leve && pesada) texto = texto.replace('km/MT', `km/MT (${nf(leve, 3)} km leve/expedita + ${nf(pesada, 3)} km pesada/convencional)`);
+  const fora = resto ? [['inicial', ini], ['final', fim]].filter(([, p]) => !marcado(sel, p, {leve, pesada})).map(x => x[0]) : [], aviso = nada ? NADA : fora.length ? `A chave ${fora.join(' e a ')} ${fora.length > 1 ? 'ficam' : 'fica'} fora do que foi marcado como Leve ou Pesada: confira` : '';
+  return {ini, fim, mun, leve, pesada, resto, nada, aviso, texto, os: escrito('os'), obra: escrito('obra'), nIni: ini.cod || ini.nome, nFim: fim.cod || (ramal ? 'FIM DE LINHA' + (fim.poste ? ` (POSTE ${fim.poste})` : '') : fim.nome)};
 }
 // km de carro da base do polo até o começo; sem rota, linha reta x 1,35
 async function desloca(p, mun, polo) {
@@ -109,7 +112,7 @@ const REFS = [[/(?<=aproximadamente )[\d.,]+/, 'ROUND(U11,IF(U11<10,2,1))'], [/(
 const formula = t => REFS.reduce((f, [de, ref]) => f.replace(de, () => `"&${ref}&"`), `"${t.replace(/"/g, '""')}"`);
 // campos (todos opcionais): ini e fim (código de um ativo do pedaço), mun, leve e pesada em km, desloc em km, os, obra
 export async function montaCroqui(sel, campos = {}) {
-  const c = confere(sel, campos), avisos = c.nada ? [NADA] : [], conv = c.pesada > 0, km = r3(c.leve + c.pesada); let d = campos.desloc;
+  const c = confere(sel, campos), avisos = c.aviso ? [c.aviso] : [], conv = c.pesada > 0, km = r3(c.leve + c.pesada); let d = campos.desloc;
   if (d == null || d === '') { const r = await desloca(c.ini, c.mun, sel.polo); d = r.km; if (r.estimado) avisos.push(`A rota de carro não respondeu: o deslocamento de ${d} km é estimativa, em linha reta x 1,35`); } d = Math.max(0, +d) || 0;
   const [{default: modelo}, s, e] = await Promise.all([import('./croqui-modelo.js'), figura(sel, c, SAT), figura(sel, c, ESQ)]); if (!s.ok) avisos.push('A foto de satélite não carregou: a figura foi sem ela');
   const a = utm(c.ini.la, c.ini.lo), b = utm(c.fim.la, c.fim.lo, a.z), Y2 = `ATIVO INICIAL: ${c.nIni}\nLONGITUDE:  ${a.e}\nLATITUDE: ${a.n}`, Y3 = `ATIVO FINAL: ${c.nFim}\nLONGITUDE:  ${b.e}\nLATITUDE: ${b.n}`;
@@ -136,9 +139,9 @@ const CSS = `.cq{width:min(940px,calc(100vw - 20px));max-width:none;max-height:c
 @media(max-width:720px){.cq form{grid-template-columns:minmax(0,1fr);padding:0 14px}}`;
 export async function abreCroqui(sel, {avisa = () => {}} = {}) {
   if (document.querySelector('dialog.cq')) return;                     // dois cliques seguidos abrem uma janela só
-  const dlg = document.createElement('dialog'), nada = !sel.leve && !sel.pesada, km = m => r3(m / 1000).toFixed(3), maiuscula = s => s[0].toUpperCase() + s.slice(1);
-  // na lista, primeiro a ponta do recorte e depois os ativos do pedaço, do mais perto dela ao mais longe
-  const lista = p => `<option value="">${X(maiuscula(p.nome))}</option>` + sel.ativos.filter(a => a.cod !== p.cod).map(a => [metros([a.la, a.lo], [p.la, p.lo]), a]).sort((a, b) => a[0] - b[0]).map(([, a]) => `<option value="${X(a.cod)}">${X(`${a.nome} ${a.cod}, ${a.t}`)}</option>`).join('');
+  const dlg = document.createElement('dialog'), nada = !sel.leve && !sel.pesada, tudo = nada || sel.ext - sel.leve - sel.pesada < 1, km = m => r3(m / 1000).toFixed(3), maiuscula = s => s[0].toUpperCase() + s.slice(1);
+  // na lista, primeiro a ponta do recorte e depois os ativos do pedaço, do mais perto dela ao mais longe (com parte sem marca, antes os do que foi marcado)
+  const lista = p => `<option value="">${X(maiuscula(p.nome))}</option>` + sel.ativos.filter(a => a.cod !== p.cod).map(a => [metros([a.la, a.lo], [p.la, p.lo]) + (tudo || marcado(sel, a) ? 0 : 1e6), a]).sort((a, b) => a[0] - b[0]).map(([, a]) => `<option value="${X(a.cod)}">${X(`${a.nome} ${a.cod}, ${a.t}`)}</option>`).join('');
   dlg.className = 'cq'; dlg.setAttribute('aria-label', 'Croqui de limpeza de faixa');
   dlg.innerHTML = `<style>${CSS}</style><form><header><h2>Croqui de limpeza de faixa</h2><span>${X(sel.al)} · ${X(sel.se)}</span><button type="button" data-x aria-label="Fechar">×</button></header><div class="fg"></div><div class="cp">
     <label class="l">Chave inicial<select name="ini" autofocus>${lista(comeco(sel))}</select></label><label class="l">Chave final<select name="fim">${lista(sel.fim)}</select></label>
@@ -147,7 +150,7 @@ export async function abreCroqui(sel, {avisa = () => {}} = {}) {
     <label>OS<input name="os" maxlength="30" autocomplete="off"></label><label>Obra<input name="obra" maxlength="30" autocomplete="off"></label></div>
     <p class="tx"></p><p class="st" role="status"></p><footer><button type="button" data-x>Cancelar</button><button class="p">Baixar croqui</button></footer></form>`;
   const f = dlg.querySelector('form'), $ = s => dlg.querySelector(s), campos = () => Object.fromEntries(new FormData(f)), agora = () => confere(sel, campos()); let mao = false, figs = 0, rotas = 0;
-  const texto = () => { const c = agora(); $('.tx').textContent = c.texto; $('.st').textContent = c.nada || nada && !c.leve && c.pesada === r3(sel.ext / 1000) ? NADA + '.' : ''; }, rotulo = est => { $('.ds').textContent = est ? 'Deslocamento estimado (km)' : 'Deslocamento (km)'; };
+  const texto = () => { const c = agora(); $('.tx').textContent = c.texto; const r = nada && !c.leve && c.pesada === r3(sel.ext / 1000) ? NADA : c.aviso; $('.st').textContent = r && r + '.'; }, rotulo = est => { $('.ds').textContent = est ? 'Deslocamento estimado (km)' : 'Deslocamento (km)'; };
   // só vale a última figura e a última rota pedidas; deslocamento digitado não é trocado pelo da rota. 28 / 15: a letra de 28 da figura aparece com 15 na janela
   const desenha = async () => { const n = ++figs, r = await figura(sel, agora(), SAT, Math.round($('.fg').clientWidth * 28 / 15)); if (n === figs) $('.fg').replaceChildren(r.cv); };
   const rota = async () => { if (mao) return; const n = ++rotas, c = agora(); f.desloc.value = ''; f.desloc.placeholder = 'Calculando'; rotulo(); const r = await desloca(c.ini, c.mun, sel.polo).catch(() => ({km: ''})); if (n !== rotas) return; f.desloc.placeholder = ''; if (!mao) { f.desloc.value = r.km; rotulo(r.estimado); } };
