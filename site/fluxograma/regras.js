@@ -28,10 +28,10 @@ cri: {n: 'Crítica', f: 'É a base dos desligamentos: cada vez que faltou energi
 
 out: {n: 'Outras bases', f: 'Informações que entram por cima da rede. Cada uma tem a sua data.', s: [
   ['p', 'Queimadas', 'Focos de calor vistos por satélite, atualizados ao longo do dia, com a distância até a rede.', 'foco perto do vão → aviso no trecho'],
-  ['p', 'Podas urbanas', 'Situação de cada quadra em Palmas, Araguaína e Gurupi. Ainda não está no mapa.', 'OS de poda + quadra'],
-  ['p', 'Solicitações do app', 'Pedidos de limpeza feitos no aplicativo, do ativo inicial ao final. Ainda não estão no mapa.', 'mesmo caminho da OS na rede'],
-  ['p', 'VERA', 'Vegetação já mapeada em cada cidade. Ainda não está no mapa.', 'km mapeado por classe'],
-  ['p', 'Clientes', 'Quantidade de unidades consumidoras ligadas em cada trafo. Sem nome nem cadastro. Hoje só a busca usa.', 'soma por trafo → trecho']],
+  ['p', 'Podas urbanas', 'Situação de cada quadra em Palmas, Araguaína e Gurupi. Continua na página do ARGOS 2.0, com atalho no menu.', 'OS de poda + quadra'],
+  ['p', 'Solicitações do app', 'Pedidos de limpeza feitos no aplicativo, do ativo inicial ao final. Aparecem com a Faixa ou a Prioridade ligada. O texto livre não é publicado, porque às vezes cita cliente.', 'mesmo caminho da OS na rede'],
+  ['p', 'VERA', 'Vegetação já mapeada em cada cidade. Continua na página do ARGOS 2.0, com atalho no menu.', 'km mapeado por classe'],
+  ['p', 'Clientes', 'Quantidade de unidades consumidoras ligadas em cada trafo. Sem nome nem cadastro.', 'soma por trafo → trecho']],
   c: ['Nenhuma delas muda a classe nem a limpeza de faixa.']},
 
 rede: {n: 'Rede', f: 'Liga os vãos uns nos outros e descobre o caminho da energia, do disjuntor até a ponta.', d: 'rede', s: [
@@ -206,11 +206,12 @@ mapa: {n: 'Mapa único', f: 'Um mapa só, de satélite, na tela inteira, com a c
   c: ['Camada nova já nasce com T1, T2, T3 e BT, legenda, clique e Excel. Isso é do mapa, não da camada.']},
 
 painel: {n: 'Painel do alimentador e do polo', f: 'O resumo do alimentador, do polo, da regional ou do Tocantins ao lado do mapa.', s: [
-  ['r', 'O que você quer ver?', '', [['Um alimentador', 'Clica nele no mapa ou busca pelo código'], ['Um polo ou regional', 'Escolhe lá em cima, junto do T1, T2 e T3'], ['O Tocantins', 'A mesma lista, a primeira opção']]],
+  ['r', 'O que você quer ver?', '', [['Um alimentador', 'Clica nele no mapa ou busca pelo código'], ['Um polo ou regional', 'Escolhe lá em cima, junto do T1, T2 e T3'], ['Um município', 'Escolhe lá em cima ou clica no nome dele: conta só o que está dentro'], ['O Tocantins', 'A mesma lista, a primeira opção']]],
   ['p', 'No polo, mostra os indicadores', 'NAE, DEC, FEC, faixa vencida ou sem registro, manutenção, inspeção e OS geradas vencidas. Clicar num deles muda o mapa e põe os alimentadores em ordem.', 'soma dos alimentadores do polo'],
   ['p', 'Calcula o DEC e o FEC do polo', 'Consumidor × hora e consumidores interrompidos, divididos pelos consumidores do polo. Não é a soma do DEC de cada conjunto.', 'consumidor × hora ÷ consumidores'],
   ['p', 'Mostra as classes', 'Quantos trechos e quantos km tem em T1, T2, T3 e BT.', 'soma da tabela única'],
-  ['p', 'Mostra a faixa', 'Por ano ou por vencimento, com os km de cada classe.', 'mesma conta do mapa'],
+  ['p', 'Mostra a faixa', 'Por ano ou por vencimento, com os km de cada classe. Vence na data exata da última limpeza mais o prazo da classe.', 'mesma conta do mapa'],
+  ['p', 'Calcula a taxa de cobertura do T1 de faixa', 'T1 fora da cidade com limpeza nos últimos 36 meses, dividido por todo o T1 fora da cidade. Cada vão conta uma vez.', 'km de T1 rural limpos ÷ km de T1 rural'],
   ['p', 'Mostra OS, inspeção e NAE', 'Cada uma com a sua lista. Clicar leva ao lugar no mapa.', 'mesma lista do Excel'],
   ['p', 'Lista os trechos', 'Na ordem da rede, do maior para o menor ou pela última limpeza.', 'você escolhe a ordem'],
   ['p', 'Abre o trecho', 'Ativo de início e de fim, km, fases, municípios, última limpeza e última inspeção.', 'clique no trecho']],
@@ -257,7 +258,7 @@ const C = {
   os: [0, 4, 'OS_STATUS', 'Limpeza de faixa, inspeção e manutenção', []],
   tmb: [0, 3, 'TMAE', 'O tempo de cada atendimento de emergência', []],
   cri: [0, 5, 'Crítica', 'Única base da NAE: os desligamentos', []],
-  out: [0, 6, 'Outras bases', 'Queimadas. Podas, solicitações e VERA entram depois', []],
+  out: [0, 6, 'Outras bases', 'Queimadas, solicitações do app, SS e clientes por trafo', []],
   rede: [1, 1, 'Rede', 'Liga os vãos do disjuntor até a ponta', ['gis']],
   classe: [1, 2, 'Classe', 'T1, T2, T3 e BT. Único lugar onde é calculada', ['rede'], 'un'],
   trecho: [1, 3, 'Trechos', 'Junta os vãos, com ativo de início e de fim', ['classe']],

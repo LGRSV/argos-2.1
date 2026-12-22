@@ -102,22 +102,33 @@ def tudo(R, A, TF, d, pasta):
         e, s, v, o = Lista(), Lista(), Lista(), []
         for num, tipo, sit, dia, lim, (at, al, t, k, la, lo), mais in sorted(L): m = RE_NUM.match(num); o += [e(m[1] + "|" + m[3]), int(m[2]), s(tipo), sit, dia, lim, at, v((al, t, k)), la, lo, *mais]
         return dict(e=e.v, s=s.v, v=v.v, o=o)
-    L = []; tp = {}
+    L = []; tp = {}; ab = collections.defaultdict(lambda: dict(pt=[], tp=Lista(), os=[], ss=[])); ip = {}
+    def ponto(q):                                                 # lugar do serviço, uma vez por ativo, no arquivo do alimentador
+        at, al, _, k, la, lo = q; g = ab[al]["pt"]
+        if (q := (al, at, k, la, lo)) not in ip: ip[q] = len(g); g.append([at, la / 1e5, lo / 1e5, R.trechos[k - 1]["classe"] if k else 0, k])
+        return ip[q]
     for r in d.itertuples():
         m = RE_NUM.match(r.num); ex = r.SITUACAO == "EXECUTADA"
         if not m: continue
         t = r.DESCESQUEMA or ""; t = tp.setdefault(t, servico(t)) if t not in tp else tp[t]; dia = d8(r.FIM_EXEC) or d8(r.INICIO_EXEC) if ex else d8(r.DATA_CRIACAO)
-        L.append((m[3] + m[2].zfill(6), (r.num, t, SITU.get(r.SITUACAO, "C"), dia, 0 if ex else d8(r.DATA_LIMITE), lugar(r.ALIMENTADOR or "", r.ELEMENTO or "", r.ESTRUTURA or ""), ())))
+        q = lugar(r.ALIMENTADOR or "", r.ELEMENTO or "", r.ESTRUTURA or ""); L.append((m[3] + m[2].zfill(6), (r.num, t, SITU.get(r.SITUACAO, "C"), dia, 0 if ex else d8(r.DATA_LIMITE), q, ())))
+        if not ex and q[1] in als: ab[q[1]]["os"].append([r.num, ab[q[1]]["tp"](t), SITU.get(r.SITUACAO, "C"), dia, d8(r.DATA_LIMITE), ponto(q)])
     N["OS"] = grava(raiz + "/os", L, 2500, ordens); N["OS com ponto"] = sum(1 for _, x in L if x[5][4]); L = []
     try: arq = G.local("ss")
     except KeyError: arq = ""
     if arq and os.path.exists(arq):
         c = sqlite3.connect("file:%s?mode=ro" % arq.replace("\\", "/"), uri=True); dn = lambda x: int(x[:10].replace("-", "")) if x and re.match(r"\d{4}-\d\d-\d\d", x) else 0
-        for num, sit, tipo, ab, te, li, o, al, cod, gid, la, lo in c.execute("select num, situacao, tipo, abertura, termino, limite, os, al, cod, gid, lat, lon from ss where situacao <> 'SS CANCELADA'"):
+        for num, sit, tipo, ab_, te, li, o, al, cod, gid, la, lo in c.execute("select num, situacao, tipo, abertura, termino, limite, os, al, cod, gid, lat, lon from ss where situacao <> 'SS CANCELADA'"):
             num = re.sub(r"\s+", " ", num).strip(); m = RE_NUM.match(num)
             if not m: continue
             q = lugar(al or "", cod or "", "190-%s" % gid if gid else ""); i = perto((la * 1e5, lo * 1e5)) if not q[4] and la else None
             if i: a, t, k, _ = do_poste(i); q = (q[0] or "poste " + i, a or q[1], t, k, *P[i])
-            L.append((m[3] + m[2].zfill(6), (num, servico(tipo), SITU.get(sit, "C"), dn(te) if sit == "SS ATENDIDA" else dn(ab), dn(li) if sit != "SS ATENDIDA" else 0, q, (re.sub(r"\s+", " ", o or "").strip(),))))
+            L.append((m[3] + m[2].zfill(6), (num, servico(tipo), SITU.get(sit, "C"), dn(te) if sit == "SS ATENDIDA" else dn(ab_), dn(li) if sit != "SS ATENDIDA" else 0, q, (re.sub(r"\s+", " ", o or "").strip(),))))
+            if q[1] in als: ab[q[1]]["ss"].append([num, ab[q[1]]["tp"](servico(tipo)), SITU.get(sit, "C"), dn(ab_), dn(te) if sit == "SS ATENDIDA" else 0, dn(li), re.sub(r"\s+", " ", o or "").strip(), ponto(q)])
         N["SS"] = grava(raiz + "/ss", L, 2500, ordens); N["SS com ponto"] = sum(1 for _, x in L if x[5][4])
+    os.makedirs(pasta + "/ab", exist_ok=True)                     # o que ainda não foi feito e as solicitações de serviço de cada alimentador: histórico do ativo e tabela
+    for al in als:
+        x = ab[al]; x["tp"] = x["tp"].v; x["os"].sort(key=lambda r: -r[3]); x["ss"].sort(key=lambda r: -r[3])
+        with open(f"{pasta}/ab/{al}.json", "w", encoding="utf-8") as f: json.dump(x, f, ensure_ascii=False, separators=(",", ":"))
+    N["OS abertas"], N["SS por alimentador"] = sum(len(x["os"]) for x in ab.values()), sum(len(x["ss"]) for x in ab.values()); N["ate ss"] = max((r[3] for x in ab.values() for r in x["ss"]), default=0)
     N["MB"] = round(sum(os.path.getsize(os.path.join(p, f)) for p, _, fs in os.walk(raiz) for f in fs) / 1e6, 1); N["arquivos"] = sum(len(fs) for _, _, fs in os.walk(raiz)); return N

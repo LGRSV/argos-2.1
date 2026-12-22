@@ -208,7 +208,7 @@ def faixa(R, A, d, X):
     F = X["faixa"]; d = d[d.DESCESQUEMA.isin(F["esquemas"])]; L = []; als = set(R.al)
     for r in d.itertuples():
         u = re.sub(r"\s+", " ", G.sem_acento(r.DESCRICAO_OS)); insp = u.startswith("VEGETACAO >"); ex = r.SITUACAO == "EXECUTADA"
-        if insp and not str(r.NUM_OBRA or "").strip("0. "): continue
+        if insp and ex and not str(r.NUM_OBRA or "").strip("0. "): continue
         dia = data_do_servico(r.INICIO_EXEC, r.FIM_EXEC, r.DATA_CRIACAO, F["fechamento_em_lote_dias"]) if ex else None
         if ex and (not dia or dia.year < F["desde"]): continue
         eq = r.num.split(" ")[0]; mae = [f"{x[1].replace(' ', '-')} {int(x[2]):06d}/{x[3]}" for x in RE_MAE.finditer(u)] + [f"{eq} {int(x[1]):06d}/{x[2]}" for x in RE_OS.finditer(u)] if RE_PARCIAL.search(u) else []      # sem a sigla da equipe, é a da própria OS
@@ -229,7 +229,7 @@ def faixa(R, A, d, X):
         k = collections.Counter()
         for s in o["vaos"]: k[R.classe[s]] += R.m[s]
         o["m"] = {c: round(v) for c, v in k.items()}; o["km_rede"] = round(sum(k.values()) / 1000, 2)
-        if o["km"] and not o["mae"] and not .5 <= o["km_rede"] / o["km"] <= 2: o["av"].append(("Revisar: a OS diz %s km e a rede deu %s" % (o["km"], o["km_rede"])).replace(".", ","))
+        if o["km"] and not o["mae"] and not .67 <= o["km_rede"] / o["km"] <= 1.5: o["av"].append(("Revisar: a OS diz %s km e a rede deu %s" % (o["km"], o["km_rede"])).replace(".", ","))
         del o["u"], o["el"], o["es"]
     ult = [None] * R.N                                             # última limpeza de cada vão
     for i, o in enumerate(L):

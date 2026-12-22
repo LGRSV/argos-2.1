@@ -17,28 +17,53 @@ def cadastro(R):
     return o, MU
 
 
-def tudo(R, FX, ULT, pasta, bases, bt=None, IN=(), ULTI=None, ram=None):
+def tudo(R, FX, ULT, pasta, bases, bt=None, IN=(), ULTI=None, ram=None, cli=None):
     os.makedirs(pasta + "/al", exist_ok=True); CAD, MU = cadastro(R); of = G.oficial(R); T = R.trechos; por = collections.defaultdict(list); osal = collections.defaultdict(set); fx = collections.defaultdict(collections.Counter); est = collections.defaultdict(lambda: [0, 0, 0]); bb = {}; fi = collections.defaultdict(collections.Counter)
     for t, x in enumerate(T): por[x["al"]].append(t)
     for i, o in enumerate(FX):
         for a in {R.al[s] for s in o["vaos"]} or {o["al"]}: osal[a].add(i)
-    novos, rep = repetidas(R, FX); AB = abertas(R, FX)
+    novos, rep = repetidas(R, FX); AB = abertas(R, FX); urb, tro = collections.Counter(), collections.Counter()
     for s in range(R.N):
-        o = ULT[s]; d = FX[o]["dia"].year * 100 + FX[o]["dia"].month if o is not None else 0; fx[R.trecho[s]][int(FX[o]["dia"].strftime("%Y%m%d")) if d else 0] += R.m[s]; fi[R.trecho[s]][int(IN[ULTI[s]]["dia"].strftime("%Y%m%d")) if ULTI and ULTI[s] is not None else 0] += R.m[s]; est[d][R.classe[s] - 1] += R.m[s]; b = bb.setdefault(R.al[s], [90, 180, -90, -180])
+        if R.urb[s]: urb[R.trecho[s]] += R.m[s]
+        if R.uso[s] == "Tronco": tro[R.trecho[s]] += R.m[s]
+    for s in range(R.N):
+        o = ULT[s]; d = int(FX[o]["dia"].strftime("%Y%m%d")) if o is not None else 0; fx[R.trecho[s]][d] += R.m[s]; fi[R.trecho[s]][int(IN[ULTI[s]]["dia"].strftime("%Y%m%d")) if ULTI and ULTI[s] is not None else 0] += R.m[s]; est[d][R.classe[s] - 1] += R.m[s]; b = bb.setdefault(R.al[s], [90, 180, -90, -180])
         for la, lo in (R.geo[s][0], R.geo[s][-1]): b[0] = min(b[0], la); b[1] = min(b[1], lo); b[2] = max(b[2], la); b[3] = max(b[3], lo)
-    als = []
+    als = []; cb = cobertura(R, FX, ULT, bases["os"]); filhas = collections.Counter(o["mae"] for o in FX if o["mae"] and o["dia"])      # parcial já feita dentro da OS principal
     for a, ts in sorted(por.items()):
         ts.sort(key=lambda t: (T[t]["classe"], T[t]["dist"])); km, n = [0, 0, 0], [0, 0, 0]
         for t in ts: km[T[t]["classe"] - 1] += T[t]["m"]; n[T[t]["classe"] - 1] += 1
         c = CAD[a]; als.append([a, c["se"], c["polo"], c["reg"], [round(v, 4) for v in bb[a]], [round(v) for v in km], n, round((bt or {}).get(a, 0)), round((ram or {}).get(a, 0))])
-        tr = [[t + 1, T[t]["nome"], T[t]["classe"], T[t]["ini"], T[t]["fim"][:8], len(T[t]["fim"]), round(T[t]["m"]), T[t]["fases"], [MU[m][0] for m in T[t]["mun"] if m in MU], {str(d): round(m) for d, m in sorted(fx[t].items(), reverse=True)}, T[t]["cima"], meio(R, T[t]["vaos"]), {str(k): round(m) for k, m in fi[t].items() if k}] for t in ts]
+        tr = [[t + 1, T[t]["nome"], T[t]["classe"], T[t]["ini"], T[t]["fim"][:8], len(T[t]["fim"]), round(T[t]["m"]), T[t]["fases"], [MU[m][0] for m in T[t]["mun"] if m in MU], {str(d): round(m) for d, m in sorted(fx[t].items(), reverse=True)}, T[t]["cima"], meio(R, T[t]["vaos"]), {str(k): round(m) for k, m in fi[t].items() if k}, [*(cli[t] if cli else (0, 0)), round(urb[t]), round(tro[t])], *((R.chave[T[t]["ini"]]["tipo"], str(R.elo.get(T[t]["ini"], "") or "")) if T[t]["ini"] in R.chave else ("", ""))] for t in ts]
         L = sorted((FX[i] for i in osal[a]), key=lambda o: str(o["dia"] or o["criada"] or ""), reverse=True)
-        grava(f"{pasta}/al/{a}.json", dict(al=a, **c, tr=tr, ab={q: [round(m) for m in w] for q, w in AB[a].items()}, os=[[o["os"], o["sit"], str(o["dia"] or ""), str(o["criada"] or ""), o["km"], o["km_rede"], o["como"], of(o["ini"]), of(o["fim"]), [o["m"].get(k, 0) for k in (1, 2, 3)], o["av"], o["parcial"], o["mae"], centro(R, o), onde(R, o, a), novos[o["os"]], rep.get(o["os"])] for o in L]))
+        grava(f"{pasta}/al/{a}.json", dict(al=a, **c, tr=tr, ab={q: [round(m) for m in w] for q, w in AB[a].items()}, os=[[o["os"], o["sit"], str(o["dia"] or ""), str(o["criada"] or ""), o["km"], o["km_rede"], o["como"], of(o["ini"]), of(o["fim"]), daqui(R, o, a), o["av"], o["parcial"], o["mae"], centro(R, o), onde(R, o, a), novos.get((o["os"], a), [0, 0, 0]), rep.get(o["os"]), filhas.get(o["os"], 0)] for o in L], cob=[round(v) for v in cb[a]]))
     q = collections.Counter()
     for s, m in zip(R.classe, R.m): q[s] += m
     grava(pasta + "/resumo.json", dict(bases=bases, km=[round(q[k]) for k in (1, 2, 3)], abertas={q: [round(sum(w[q][i] for w in AB.values())) for i in range(3)] for q in ("criada", "pendente")}, bt=round(sum((bt or {}).values())), ramal=round(sum((ram or {}).values())), faixa={str(d): [round(v) for v in w] for d, w in sorted(est.items(), reverse=True)}, als=als,
                                        regras=dict(prazo=bases.pop("_prazo"), avisa=bases.pop("_avisa"))))
     return len(als)
+
+
+def cobertura(R, FX, ULT, ref, meses=36):
+    """Taxa de cobertura do T1 de faixa, por alimentador: metros de T1 rural com OS de faixa das 8 equipes nos últimos 36 meses, e metros de T1 rural.
+    O terceiro número é a mesma conta só com as OS que dizem o ativo inicial e o final (ou o fim do ramal)."""
+    a, m, d = (int(x) for x in ref.split("-")); k = a * 12 + m - 1 - meses; de = "%04d-%02d-%02d" % (k // 12, k % 12 + 1, d); o = collections.defaultdict(lambda: [0, 0, 0]); certa = set()
+    for i, x in enumerate(FX):
+        if x["sit"] == "feita" and str(x["dia"]) >= de and x["como"].startswith("do ativo inicial"): certa.update(x["vaos"])
+    for s in range(R.N):
+        if R.classe[s] == 1 and not R.urb[s]:
+            q = o[R.al[s]]; q[1] += R.m[s]
+            if ULT[s] is not None and str(FX[ULT[s]]["dia"]) >= de: q[0] += R.m[s]
+            if s in certa: q[2] += R.m[s]
+    return o
+
+
+def daqui(R, o, al):
+    """Metros que a OS fez neste alimentador, por classe. OS que passa por dois alimentadores tem uma parte em cada um."""
+    k = collections.Counter()
+    for s in o["vaos"]:
+        if R.al[s] == al: k[R.classe[s]] += R.m[s]
+    return [round(k[c]) for c in (1, 2, 3)]
 
 
 def meio(R, v):
@@ -61,15 +86,15 @@ def vale(R, k):
 
 
 def repetidas(R, FX):
-    """Duas OS no mesmo lugar e no mesmo ano (ou as duas criadas, ou as duas pendentes): os metros valem só na primeira. Devolve os metros novos de cada OS, por classe, e de que OS são os repetidos."""
+    """Duas OS no mesmo lugar e no mesmo ano (ou as duas criadas, ou as duas pendentes): os metros valem só na primeira. Devolve os metros novos de cada OS em cada alimentador, por classe, e de que OS são os repetidos."""
     dono, novos, rep = {}, {}, {}
     for o in sorted(FX, key=lambda o: (str(o["dia"] or "9999"), o["os"])):
-        k, r = collections.Counter(), collections.Counter()
+        k, r = collections.defaultdict(collections.Counter), collections.Counter()
         for s in o["vaos"]:
             d = dono.setdefault((o["dia"].year if o["sit"] == "feita" else o["sit"], s), o["os"])
-            if d == o["os"]: k[R.classe[s]] += R.m[s]
+            if d == o["os"]: k[R.al[s]][R.classe[s]] += R.m[s]
             else: r[d] += R.m[s]
-        novos[o["os"]] = [round(k[c]) for c in (1, 2, 3)]
+        for a, q in k.items(): novos[o["os"], a] = [round(q[c]) for c in (1, 2, 3)]
         if r and sum(r.values()) > 500: rep[o["os"]] = [r.most_common(1)[0][0], round(sum(r.values()))]
     return novos, rep
 

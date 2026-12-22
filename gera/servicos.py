@@ -64,9 +64,10 @@ def pontas(R, o):
 def tudo(R, IN, ULTI, GE, MA, NA, QU, pasta, ano=None):
     os.makedirs(pasta + "/sv", exist_ok=True); S = collections.defaultdict(lambda: dict(pt=[], ins=[], ger=[], man=[], nae=[])); ip, res = {}, dict(ins={}, man=collections.Counter(), ger=collections.Counter(), nae=collections.Counter())
     rede = set(R.al); of = G.oficial(R); tm, tg, tn = ({} for _ in range(3)); d8 = lambda d: d.year * 10000 + d.month * 100 + d.day if d else 0; esq = []; ie = {}
+    MU = PA.cadastro(R)[1]; mun = lambda no: next((MU[R.mun[s]][0] for s in R.adj.get(no, ()) if R.mun[s] in MU), "") if no is not None else ""
     def pt(al, ativo, no, t):
         k = (al, ativo, no, t); L = S[al]["pt"]
-        if k not in ip: ip[k] = len(L); L.append([of(ativo), *(ponto(R, no) if no is not None else (0, 0)), R.trechos[t]["classe"] if t is not None else 0, t + 1 if t is not None else 0])
+        if k not in ip: ip[k] = len(L); L.append([of(ativo), *(ponto(R, no) if no is not None else (0, 0)), R.trechos[t]["classe"] if t is not None else 0, t + 1 if t is not None else 0, mun(no)])
         return ip[k]
     def tipo(x):
         x = servico(x)
@@ -94,11 +95,13 @@ def tudo(R, IN, ULTI, GE, MA, NA, QU, pasta, ano=None):
         if o["bt"]: continue
         t = o["trecho"]; al = R.trechos[t]["al"] if t is not None else o["al"]; c = R.trechos[t]["classe"] if t is not None else 0; ch = "%dn%s" % (c, o["mes"][4:])
         S[al]["nae"].append([o["id"], int(o["ini"].strftime("%Y%m%d%H%M")), o["tipo"], servico(o["sub"]), o["cons"], o["chi"], o["dec"], o["fec"], o["dur"], pt(al, o["ativo"], o["no"], t), o["al"] if o["al"] != al else "", o["chv"], o["civ"]])
-        if ano is None or o["ini"].year == ano: res["nae"][ch] += al in rede; soma(tn, o["no"], al, ch)
+        if ano is None or o["ini"].year == ano:                   # x = expurgada: não conta no DEC nem no FEC. É parte das n, não soma com elas
+            res["nae"][ch] += al in rede; soma(tn, o["no"], al, ch)
+            if not o["dec"] and not o["fec"]: res["nae"][ch.replace("n", "x")] += al in rede; soma(tn, o["no"], al, ch.replace("n", "x"))
     k = collections.defaultdict(lambda: [0, 0, 0])
     for s in range(R.N): k[IN[ULTI[s]]["dia"].year if ULTI[s] is not None else 0][R.classe[s] - 1] += R.m[s]
     res["ins"] = {str(a): [round(x) for x in v] for a, v in k.items()}; T = {}
-    for nome, tt in (("man", tm), ("ger", tg), ("nae", tn)): T[nome], T[nome + "0"] = camada_pontos(tt)
+    for nome, tt in (("man", tm), ("ger", tg), ("nae", tn)): T[nome], T[nome + "0"] = camada_pontos(tt, peso=lambda k: sum(v for q, v in k.items() if q[1] != "x"))
     tam = M.fecha(pasta + "/serv.pmtiles", T)
     fora = {q: sum(len(x[q]) for al, x in S.items() if al not in rede) for q in ("ins", "man", "ger", "nae")}      # OS de subestação ou de alimentador que não existe na rede
     for al in rede:

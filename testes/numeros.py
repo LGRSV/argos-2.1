@@ -81,10 +81,10 @@ ano = collections.defaultdict(lambda: [0, 0, 0]); an2 = collections.defaultdict(
 for q, v in fx.items():
     for c in range(3): ano[q // 100][c] += v[c]
 for q, v in R["faixa"].items():
-    for c in range(3): an2[int(q) // 100][c] += v[c]
+    for c in range(3): an2[int(q) // 10000][c] += v[c]
 for y in sorted(ano): ve(f"faixa {y or 'sem registro'}: alimentadores x estado (m)", sum(ano[y]), sum(an2[y]), 40000)
 for y in sorted(ins): ve(f"inspeção {y or 'sem inspeção'}: alimentadores x estado (m)", sum(ins[y]), sum(SV["ins"].get(str(y), [0, 0, 0])), 40000)
-print("== pontos do mapa x arquivos dos alimentadores x totais do estado"); ct = {k: collections.Counter() for k in ("man", "ger", "nae")}; AN = max(int(str(r[1])[:4]) for a in als for r in J(f"sv/{a}.json")["nae"][:1]); fora = SV["fora"]; nl = collections.Counter()
+print("== pontos do mapa x arquivos dos alimentadores x totais do estado"); ct = {k: collections.Counter() for k in ("man", "ger", "nae", "exp")}; SV["exp"] = {k: v for k, v in SV["nae"].items() if k[1] == "x"}; SV["nae"] = {k: v for k, v in SV["nae"].items() if k[1] != "x"}; qual = lambda c, k: "exp" if c == "nae" and k[1] == "x" else c; AN = max(int(str(r[1])[:4]) for a in als for r in J(f"sv/{a}.json")["nae"][:1]); fora = SV["fora"]; nl = collections.Counter()
 for a in als:
     p = os.path.join(D, "sv", a + ".json")
     if not os.path.exists(p): continue
@@ -93,16 +93,17 @@ for a in als:
     for r in s["ger"]: ct["ger"]["%d%s" % (pt[r[7]][3], r[2])] += 1; nl["ger"] += not pt[r[7]][1]
     for r in s["nae"]:
         if str(r[1]).startswith(str(AN)): ct["nae"]["%dn%02d" % (pt[r[9]][3], r[1] // 1000000 % 100)] += 1; nl["nae"] += not pt[r[9]][1]
+        if str(r[1]).startswith(str(AN)) and not r[6] and not r[7]: ct["exp"]["%dx%02d" % (pt[r[9]][3], r[1] // 1000000 % 100)] += 1; nl["exp"] += not pt[r[9]][1]
     for x in pt:
         if x[4] and (ids.get(x[4], ("",))[0] != a or ids[x[4]][1] != x[3]): E.append(f"{a}: ativo {x[0]} com trecho ou classe de outro lugar")
 mp = {k: collections.Counter() for k in ct}; mp0 = {k: collections.Counter() for k in ct}
 for c, _, at in pmtiles("serv.pmtiles", 14):
     for k, v in at.items():
-        if k != "a": mp[c][k] += v
+        if k != "a": mp[qual(c, k)][k] += v
 for c, _, at in pmtiles("serv.pmtiles", 6):
     for k, v in at.items():
-        if k != "a" and c.endswith("0"): mp0[c[:-1]][k] += v
-for k, n in (("man", "Manutenção (OS)"), ("ger", "Insp→manut (OS)"), ("nae", "NAE (ocorrências)")):
+        if k != "a" and c.endswith("0"): mp0[qual(c[:-1], k)][k] += v
+for k, n in (("man", "Manutenção (OS)"), ("ger", "Insp→manut (OS)"), ("nae", "NAE (ocorrências)"), ("exp", "NAE expurgadas")):
     f = sum(SV[k].values()); ve(n + ": legenda do estado x alimentadores", f, sum(ct[k].values())); ve(n + ": mapa de perto x com lugar", sum(mp[k].values()), sum(ct[k].values()) - nl[k]); ve(n + ": mapa de longe x de perto", sum(mp0[k].values()), sum(mp[k].values()))
     ve(n + ": classe a classe, painel x legenda", 0, sum(abs(ct[k][q] - SV[k].get(q, 0)) for q in set(ct[k]) | set(SV[k]) if q[0] != "0"))
     ve(n + ": classe a classe, mapa x legenda", 0, sum(abs(mp[k][q] - SV[k].get(q, 0)) for q in set(mp[k]) | set(SV[k]) if q[0] != "0"))
@@ -137,6 +138,9 @@ print("== toda OS que tem km na rede aparece em algum trecho"); st = [0, 0]
 for a in als:
     st[0] += sum(1 for o in J(f"al/{a}.json")["os"] if (o[5] or 0) > 0 and not o[14][0])
     st[1] += sum(1 for r in J(f"sv/{a}.json")["ins"] if sum(r[4]) > 0 and not r[7]) if os.path.exists(os.path.join(D, "sv", a + ".json")) else 0
+MU = J("mun.json"); q = lambda f: sum(f(x) for m in MU.values() for x in m.values()); print("== municípios somados x estado")
+for c in range(3): ve(f"T{c + 1}, km dos municípios", q(lambda x: x["m"][c]) / 1000, R["km"][c] / 1000, 25); ve(f"T{c + 1} com limpeza, km dos municípios", q(lambda x: sum(v[c] for k, v in x["faixa"].items() if int(k))) / 1000, sum(v[c] for k, v in R["faixa"].items() if int(k)) / 1000, 25)
+ve("NAE com lugar", q(lambda x: sum(v[0] for v in x["nae"].values())), sum(ct["nae"].values()) - nl["nae"], 5); ve("manutenção com lugar", q(lambda x: sum(x["man"].values())), sum(ct["man"].values()) - nl["man"], 60); ve("NAE nos trechos, para a cor", sum(sum(n[2][1::3]) for n in J("nae.json")), sum(v for k, v in ct["nae"].items() if k[0] != "0"))
 ve("OS de faixa com km e sem trecho", 0, st[0]); ve("inspeções com km e sem trecho", 0, st[1])
 print("== DEC e FEC da vegetação x o que a empresa calcula na própria Crítica (passos que valem, sem baixa tensão)")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "gera")); import csv, glob, gis as G, critica as N; I_ = J("indicadores.json"); emp, vis = [0, 0], set()

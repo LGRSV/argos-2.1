@@ -23,6 +23,7 @@ const D = {
   H: (cor, n) => { const t = curto(n), f = `700 13px ${M}`, w = Math.max(24, larg(t, f) + 13); return tela(w + 3, 27, x => { caixa(x, 1.5, 1.5, w, 24, 12, cor, PT, 2); texto(x, t, w / 2 + 1.5, 14, f, claro(cor), 'center'); }); },
   h: cor => tela(11, 11, x => { x.beginPath(); x.arc(5.5, 5.5, 4, 0, 7); x.fillStyle = cor; x.fill(); x.strokeStyle = PT; x.lineWidth = 1.3; x.stroke(); }),
   n: () => tela(10, 10, x => { x.beginPath(); x.arc(5, 5, 3.8, 0, 7); x.fillStyle = '#ef4444'; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1.2; x.stroke(); }),
+  Q: cor => tela(18, 18, x => caixa(x, 2, 2, 14, 14, 3, cor, '#fff', 2)),
   P: () => tela(16, 16, x => { x.beginPath(); x.arc(8, 8, 5.8, 0, 7); x.fillStyle = '#dc2626'; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2.4; x.stroke(); }),
   F: () => tela(34, 34, x => { x.beginPath(); x.arc(17, 17, 14.5, 0, 7); x.fillStyle = '#ea580c'; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2.4; x.stroke(); x.beginPath(); x.moveTo(17, 6.5); x.bezierCurveTo(18.5, 12, 25, 14, 24, 21); x.bezierCurveTo(23.4, 25.6, 20, 27.5, 17, 27.5); x.bezierCurveTo(13, 27.5, 10, 24.6, 10, 20.6); x.bezierCurveTo(10, 17, 12.4, 15.4, 13, 13); x.bezierCurveTo(14.4, 14, 15, 15.2, 15, 16.4); x.bezierCurveTo(16.8, 13.8, 17.4, 10, 17, 6.5); x.fillStyle = '#fff'; x.fill(); }),
   f: () => tela(12, 12, x => { x.beginPath(); x.arc(6, 6, 4.4, 0, 7); x.fillStyle = '#ffd54a'; x.fill(); x.strokeStyle = '#2b0a00'; x.lineWidth = 1.6; x.stroke(); }),
@@ -34,6 +35,6 @@ const tri = cor => tela(20, 19, x => { x.fillStyle = cor; x.strokeStyle = '#fff'
 export function liga(map) {
   const po = (n, i) => map.addImage(n, i, {pixelRatio: Q});
   po('SE', quad('#fff', 'SE', '#111', '#111', 26)); po('DJ', quad('#fff', 'DJ', '#111', '#111', 26)); po('RL', quad('#1e3a8a', '79', '#fff', '#fff', 26)); po('RO', quad('#7c2d12', 'RL', '#fff', '#fff', 26)); po('TR', tri('#16a34a')); po('TRp', tri('#3b82f6'));
-  for (const k of ['FU', 'FR', 'CF', 'CT', 'IS', 'Un']) po(k, quad('#7fe7ff', k, '#08262e', PT)); for (const k of ['RL', 'RO', 'FU', 'FR', 'CF', 'CT', 'IS', 'Un']) po(k + 'x', quad('#e040fb', k === 'RO' ? 'RL' : k, '#fff', PT));
+  for (const k of ['FU', 'FR', 'CF', 'CT', 'IS', 'Un']) po(k, quad('#7fe7ff', k, '#08262e', PT)); for (const k of ['RG', 'BC', 'RT']) po(k, quad('#fde68a', k, '#3b2a00', PT, 26)); for (const k of ['RL', 'RO', 'FU', 'FR', 'CF', 'CT', 'IS', 'Un']) po(k + 'x', quad('#e040fb', k === 'RO' ? 'RL' : k, '#fff', PT));
   map.on('styleimagemissing', e => { const [k, ...p] = e.id.split('|'); if (D[k] && !map.hasImage(e.id)) po(e.id, D[k](...p)); });
 }

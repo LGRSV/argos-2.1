@@ -60,5 +60,6 @@ def confere(R):
     if (L := sorted({R.al[s] for s in R.raiz} - livre)): e.append("começam depois de uma chave: " + ", ".join(L))
     if (L := [n for n, c in R.chave.items() if not c["aberta"] and (v := [s for s in por.get(n, ()) if c["no"] in (R.n1[s], R.n2[s]) and R.n1[s] != R.n2[s]]) and not any(R.up[s] == c["no"] for s in v)]): e.append("%d chaves com o sentido virado: %s" % (len(L), ", ".join(L[:8])))
     if (L := [R.vid[s] for s in range(R.N) if R.pai[s] is not None and f(s) == 3 and f(R.pai[s]) == 1]): e.append("%d vãos trifásicos depois de um monofásico: %s" % (len(L), ", ".join(map(str, L[:8]))))
+    if (n := sum(1 for s in range(R.N) if R.pai[s] is not None and R.al[R.pai[s]] == R.al[s] and R.classe[s] < R.classe[R.pai[s]])): e.append("%d vãos em que a classe volta (T3 para T2, ou T2 para T1) no sentido da ponta" % n)
     if R.sem_lig: e.append("pedaços sem ligação: %s" % R.sem_lig)
     return e

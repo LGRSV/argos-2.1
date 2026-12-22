@@ -77,7 +77,7 @@ def tudo(pasta, AB):
             meses, p90 = len({e[0] // 100 for e in E}), sum(e[0] > n90 for e in E); topo = c == 1 and m >= MIN_T1 and c50 < t1
             pouco = c80 and (ate - dia(c80)).days <= CARENCIA[c]; volta = pouco and any(e[0] >= c80 for e in E); ab, os_ = AB.get(i, (0, "")); fila = 2 if pouco and not volta else 1 if ab >= ABERTA * m else 0
             piso = 1 if topo or c == 1 and (meses >= 3 or p90 >= 2) else 2 if meses >= 4 else 4; k = sem0(al if c == 1 else ini); nota = L["at"].get(k) or L["al"].get(al) or [L.get("img", {}).get(al, 0), 0]
-            P.append([i, nome, c, ini, m, *t[11], (t[8] or [""])[0], len(V), round(sum(e[1] for e in V), 5), round(sum(e[2] for e in V), 5), *nota, desde, c50, len(E), meses, p90, piso, int(topo), fila, os_ if fila == 1 else "", int(bool(volta)), 1 if k in L["at"] else 2 if any(nota) else 0]); n["trechos"] += 1; n["fila%d" % fila] += 1; n["topo"] += topo
+            P.append([i, nome, c, ini, m, *t[11], (t[8] or [""])[0], len(V), round(sum(e[1] for e in V), 5), round(sum(e[2] for e in V), 5), *nota, desde, c50, len(E), meses, p90, piso, int(topo), fila, os_ if fila == 1 else "", int(bool(volta)), 1 if k in L["at"] else 2 if any(nota) else 0, t[13][1]]); n["trechos"] += 1; n["fila%d" % fila] += 1; n["topo"] += topo
         if P: o[al] = P
     with open(os.path.join(pasta, "prioridade.json"), "w", encoding="utf-8") as f: json.dump(dict(de=de, ate=num(ate), al=o), f, ensure_ascii=False, separators=(",", ":"))
     return dict(n, KB=round(os.path.getsize(os.path.join(pasta, "prioridade.json")) / 1000))

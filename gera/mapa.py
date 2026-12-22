@@ -180,7 +180,7 @@ def poe_pontos(tiles, L, zs):
 def rede(R, FX, ULT, IN, ULTI, arq):
     """Média tensão com classe, última limpeza (d) e última inspeção (i), mais as OS de faixa criadas e pendentes."""
     ci = [o["dia"].year if o["dia"] else 0 for o in IN]
-    cod = [o["dia"].year * 100 + o["dia"].month if o["dia"] else 0 for o in FX]; t, ab = collections.defaultdict(list), collections.defaultdict(list)
+    cod = [o["dia"].year * 10000 + o["dia"].month * 100 + o["dia"].day if o["dia"] else 0 for o in FX]; t, ab = collections.defaultdict(list), collections.defaultdict(list)
     L = [(k[0] + 1, {"c": k[1], "a": k[2], **({"d": k[3]} if k[3] else {}), **({"i": k[4]} if k[4] else {}), **({"n": R.trechos[k[0]]["nome"]} if k[1] < 3 else {})}, P) for k, P in linhas(R, lambda s: (R.trecho[s], R.classe[s], R.al[s], cod[ULT[s]] if ULT[s] is not None else 0, ci[ULTI[s]] if ULTI[s] is not None else 0))]
     poe_linhas(t, L, None, range(ZMAX, ZMIN - 1, -1), lambda a, z: 0 if z == ZMAX or a["c"] < 3 else 10)
     dono = {}
@@ -206,6 +206,9 @@ def ativos(R, trafos, arq):
     for (_, n, al, b, kva, p, dono, fase), d, j in zip(trafos, D, K):
         s = min(R.adj[ns[j]], key=lambda s: (R.al[s] != al, R.up[s] == ns[j], s)) if d <= 60 else None      # o trafo segue a classe do vão que o alimenta
         i += 1; L.append((i, {"k": "TR", "n": n, "a": R.al[s] if s is not None else al, **({"c": R.classe[s]} if s is not None else {}), "w": str(kva).rstrip("0").rstrip(".").replace(".", ","), **({"p": 1} if dono != "Energisa" else {})}, G.utm_ll(*p), 14))
+    from os_rede import especiais; from ativos import no_vao; E = especiais()
+    for (_, n, al, xy, k), s in zip(E, no_vao(R, [(n, al, "", xy) for _, n, al, xy, _ in E])):
+        if s is not None: i += 1; L.append((i, {"k": k, "n": n, "a": R.al[s], "c": R.classe[s]}, G.utm_ll(*xy), 10))
     t = collections.defaultdict(list); poe_pontos(t, L, range(ZMAX, ZMIN - 1, -1)); return fecha(arq, {"at": t}), collections.Counter(x[1]["k"] for x in L)
 
 
