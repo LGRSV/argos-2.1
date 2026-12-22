@@ -33,7 +33,7 @@ export function descreve(R, d, at, A, rec, marca = {}, pontas = null, prazo = {1
 // trecho escolhido só em parte, c = {R, rec}: os km, as fases e as datas saem dos vãos que ficaram
 export function emParte(t, c) { if (!c) return t; const z = [...t], por = f => { const o = {}; for (const [i, L] of c.rec) { const k = f(i); o[k] = (o[k] || 0) + L.reduce((a, [x, y]) => a + y - x, 0); } return o; }; z[1] += ' (parte)'; z[6] = c.R.tamanho(c.rec); z[7] = por(i => c.R.fase[i]); z[9] = por(i => c.R.lim[i]); z[12] = por(i => c.R.ins[i]); delete z[12][0]; return z; }
 // o ponto (la, lo) ou a OS (os = ['fx' ou 'ix', número]) está no que ficou escolhido do trecho t?
-export function naParte(c, t, la, lo, os) { if (!c) return true; if (os) { const x = c.R[os[0]][os[1]]; return !!x && comum(c.R.daOS(x), c.rec).size > 0; } if (!la) return false; const q = c.R.perto(la, lo, 60, i => c.R.t[i] === t); return !!q && tem(c.rec, q.i, q.d); }
+export function naParte(c, t, la, lo, os) { if (!c) return true; if (os) { const x = c.R[os[0]][os[1]]; return !!x && comum(c.R.daOS(x), c.rec).size > 0; } if (!la) return false; const q = c.R.perto(la, lo, 60, i => c.R.t[i] === t), p = q && c.R.perto(la, lo, q.dist + .5, i => c.rec.has(i)); return !!p && tem(c.rec, p.i, p.d); }      // no poste da ponta ou da bifurcação encostam vários vãos: basta um deles estar no pedaço
 // pedaço que conta para a data e para a situação do trecho: mais de 10% dele ou 300 metros (regra do fluxograma)
 export const conta = (m, total) => m > Math.min(300, total * .1);
 // datas de limpeza ou de inspeção do trecho, da mais nova para a mais velha
