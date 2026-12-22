@@ -1,0 +1,161 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>ARGOS 2.1 - Fluxograma</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+:root{--bg:#111314;--p:#1a1e21;--fg:#e9eced;--mu:#a7b0b6;--ln:#3a4248;--ac:#f08a5d;--ok:#22c55e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.45 "IBM Plex Sans",system-ui,"Segoe UI",sans-serif}
+main{max-width:1500px;margin:auto;padding:28px 24px 60px}a{color:var(--ac)}.qd{font-size:17px;font-weight:600;border:2px solid var(--ac);border-radius:12px;padding:9px 16px;margin-left:14px;text-decoration:none;vertical-align:middle;display:inline-block}h1{font-size:34px;margin:6px 0 4px;letter-spacing:-.01em}h2{font-size:24px;margin:44px 0 14px}
+.fluxo{position:relative;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:auto repeat(6,1fr);gap:16px 52px;margin-top:20px}
+.fluxo h3{margin:0;font-size:17px;color:var(--mu);font-weight:600;position:relative;z-index:1}.fluxo .cx{position:relative;z-index:1;align-self:center}
+.fluxo svg,.mud svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.cx{font:inherit;color:inherit;text-align:left;background:var(--p);border:2px solid var(--ln);border-radius:14px;padding:14px 16px;cursor:pointer;transition:opacity .15s,border-color .15s;width:100%}
+.cx b{display:block;font-size:19px;line-height:1.2;margin-bottom:4px}.cx span{color:var(--mu);font-size:16px;line-height:1.35;display:block}
+.cx:hover{border-color:#8c98a0}.cx:focus-visible,.q button:focus-visible{outline:3px solid #fde047;outline-offset:2px}
+.cx.un{border-color:var(--ac)}.cx.un b{color:var(--ac)}.cx.gate{border-color:var(--ok)}.cx.gate b{color:var(--ok)}
+.sel .cx{opacity:.28}.sel .cx.on{opacity:1}.sel .cx.me{border-color:var(--ac);background:#352b27;opacity:1}.sel .cx.on:not(.me){border-color:var(--ac)}
+path{fill:none;stroke:#59646c;stroke-width:2.5}path.on{stroke:var(--ac);stroke-width:3.5}.sel svg>path:not(.on){opacity:.2}
+#diz{margin:20px 0 0;padding:16px 18px;border-radius:14px;background:#352b27;border:2px solid var(--ac);font-size:18px;min-height:62px}
+.q{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}.q button{font:inherit;color:inherit;text-align:left;background:var(--p);border:2px solid var(--ln);border-radius:14px;padding:14px 16px;cursor:pointer}
+.q button:hover{border-color:#8c98a0}.q button.on{border-color:var(--ac);background:#352b27}.q b{display:block;font-size:18px}.q span{color:var(--mu);font-size:16px}
+.os{position:relative;display:grid;grid-template-columns:1.05fr 1.05fr 1.25fr 1fr 1fr 1.15fr;grid-template-rows:repeat(3,1fr);gap:16px 46px}.os.na{grid-template-columns:1.1fr 1.1fr 1.2fr 1.1fr 1.1fr}.os.en{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);column-gap:70px}.os svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.os .cx{cursor:default;position:relative;z-index:1;align-self:center}.os .per{border-style:dashed;border-color:#fde047}.os .per b{color:#fde047}
+.flt{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:46px 56px}.flt svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.flt .cx{cursor:default;position:relative;z-index:1}.flt .cx ul{margin:8px 0 0;padding:0;list-style:none}.flt .cx li{color:var(--mu);font-size:16px;line-height:1.35;padding:6px 0;border-top:1px solid var(--ln)}.flt .cx li b{display:inline;font-size:16px;margin:0;color:var(--fg)}
+#f0{grid-area:1/1/2/5}#f5{grid-area:3/1/4/5}#f0,#f5{text-align:center}.flt .rot{position:absolute;z-index:2;color:var(--ac);font-weight:600;transform:translate(-50%,-100%)}
+.ex{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:12px;margin-top:22px}.ex div{background:var(--p);border-left:6px solid var(--ac);border-radius:10px;padding:14px 16px}.ex b{display:block;font-size:18px}
+.mud{position:relative;display:grid;grid-template-columns:repeat(6,1fr);column-gap:44px;padding-bottom:74px}.mud .cx{cursor:default;position:relative;z-index:1;height:100%}.mud .vo{position:absolute;z-index:1;background:var(--bg);padding:0 10px;color:var(--ac);font-weight:600;transform:translate(-50%,-50%)}
+@media(max-width:1000px){.flt .rot{display:none}.fluxo,.mud,.os,.os.na,.os.en,.flt{grid-template-columns:1fr;grid-template-rows:none;row-gap:34px}.ex{grid-template-columns:1fr}.fluxo>*,.os>.cx,.flt>.cx{grid-area:auto!important;grid-column:1!important;grid-row:auto!important}.os svg{grid-area:1/1!important}.fluxo h3{margin-bottom:-22px}.fluxo svg{grid-area:1/1!important}.mud{padding-bottom:0}.mud .vo{display:none}main{padding:18px 16px 50px}h1{font-size:28px}}
+.cx em,.flt .cx em{display:block;font-style:normal;color:var(--ac);font-weight:600;font-size:16px;margin-top:8px}[data-r]{cursor:pointer!important}[data-r]:hover{border-color:var(--ac)!important}
+dialog{border:0;padding:0;margin:0 0 0 auto;width:min(1080px,100vw);height:100dvh;max-height:none;max-width:none;background:var(--bg);color:var(--fg);border-left:2px solid var(--ac)}dialog::backdrop{background:#000b}
+#dc{padding:26px 34px 60px}#dc .alto{display:flex;gap:10px;position:sticky;top:0;background:var(--bg);padding:14px 0;margin:-14px 0 6px;z-index:3}#dc .alto button{font:inherit;font-weight:600;color:var(--fg);background:var(--p);border:2px solid var(--ln);border-radius:12px;min-height:46px;padding:6px 18px;cursor:pointer}#dc .alto button:hover{border-color:var(--ac)}#dc .alto .fx{margin-left:auto}
+#dc h2{font-size:32px;margin:6px 0 8px;letter-spacing:-.01em}#dc .fr{font-size:20px;line-height:1.45;max-width:46em;margin:0 0 22px}#dc h4{font-size:20px;margin:34px 0 10px}
+.st{display:grid;grid-template-columns:46px minmax(0,1fr) minmax(0,330px);column-gap:16px;position:relative;padding-bottom:18px}.st:before{content:"";position:absolute;left:22px;top:44px;bottom:-2px;width:3px;background:var(--ln)}.st:last-child:before{display:none}
+.st>i{font-style:normal;font-weight:700;font-size:18px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--p);border:2px solid var(--ln);position:relative;z-index:1}.st.q>i{border-radius:10px;transform:rotate(45deg) scale(.78);border-color:var(--ac);color:var(--ac)}.st.q>i b{transform:rotate(-45deg);font-size:24px}
+.st .bx{background:var(--p);border:2px solid var(--ln);border-radius:14px;padding:14px 18px}.st.q .bx{border-color:var(--ac)}.st .bx b{font-size:20px;line-height:1.25;display:block}.st .bx p{margin:4px 0 0;font-size:17px}.st code{display:inline-block;margin-top:9px;font:15px/1.4 "IBM Plex Mono",ui-monospace,Consolas,monospace;background:#0b0d0e;color:#9fd3ff;border-radius:8px;padding:5px 10px}
+.st .sa{align-self:center;position:relative;padding:12px 16px 12px 18px;border-radius:14px;background:#2a1d18;border:2px dashed var(--ac)}.st .sa:before{content:"";position:absolute;right:100%;top:50%;width:18px;border-top:3px solid var(--ac)}.st .sa u{text-decoration:none;font-weight:700;color:var(--ac);display:block;text-transform:uppercase;letter-spacing:.03em}
+.st .se{position:absolute;left:56px;bottom:-1px;font-size:16px;font-weight:700;color:var(--ok)}.st.q{padding-bottom:30px}.st .largo{grid-column:2/4}
+.op:has(svg){grid-template-columns:repeat(auto-fit,minmax(290px,1fr))!important}.op{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:10px;margin-top:12px}.op>*{font:inherit;color:inherit;text-align:left;background:#0f1214;border:2px solid var(--ln);border-radius:12px;padding:12px 14px}.op button{cursor:pointer}.op button:hover{border-color:var(--ac)}.op b{font-size:18px!important}.op span{display:block;color:var(--mu);font-size:16px;line-height:1.35}.op em{font-style:normal;color:var(--ac);font-weight:600;display:block;margin-top:6px}.op svg{width:100%;height:auto;margin-bottom:8px;display:block}
+#dc ul{margin:0;padding:0;list-style:none}#dc li{padding:11px 0 11px 26px;border-top:1px solid var(--ln);position:relative}#dc li:before{content:"";position:absolute;left:4px;top:20px;width:9px;height:9px;border-radius:50%;background:var(--ok)}
+#dc .eg{background:var(--p);border-left:6px solid var(--ok);border-radius:10px;padding:14px 18px;font-size:18px}#dc .rf{background:#352b27;border:2px solid var(--ac);border-radius:14px;padding:14px 18px}.go{font:inherit;font-weight:600;color:var(--ac);background:none;border:0;padding:8px 0 0;cursor:pointer;display:block}.des{background:var(--p);border-radius:14px;padding:12px 14px;margin-bottom:22px}.des svg{width:100%;height:auto;display:block}
+@media(max-width:760px){#dc{padding:16px 16px 50px}#dc h2{font-size:26px}.st{grid-template-columns:40px 1fr}.st:before{left:19px}.st>i{width:40px;height:40px}.st .sa,.st .largo{grid-column:2}.st .sa{margin-top:16px}.st .sa:before{right:auto;left:26px;top:-18px;width:0;height:18px;border-top:0;border-left:3px solid var(--ac)}.st .se{left:50px}}
+</style></head><body><main><a href="../">ARGOS 2.1</a><h1>Fluxograma <a class="qd" href="quadro.html">Abrir como quadro</a></h1><p style="margin:-8px 0 14px">Regras em vigor desde 22/12/2026</p>
+<div id="diz">Clique em qualquer caixa para abrir o passo a passo dela.</div>
+<div class="fluxo" id="f"></div>
+<h2>Quais OS entram, e com que regra</h2><div class="flt" id="fl"></div>
+<h2>Como cada OS acha o lugar dela na rede</h2><div class="os" id="o"></div><div class="ex" id="ex"></div>
+<h2>Como a NAE acha o trecho</h2><div class="os na" id="na"></div>
+<h2>Onde a faixa e a NAE se encontram</h2><div class="os en" id="en"></div>
+<h2>O que você quer mudar?</h2><div class="q" id="q"></div>
+<h2>Caminho de toda mudança</h2><div class="mud" id="m"></div>
+</main><dialog id="dg" aria-labelledby="dt"><div id="dc"></div></dialog><script src="regras.js"></script><script>
+const f = document.getElementById('f'), diz = document.getElementById('diz'), NS = 'http://www.w3.org/2000/svg';
+f.innerHTML = '<svg></svg>' + COL.map((t, i) => `<h3 style="grid-area:1/${i + 1}">${t}</h3>` + Object.entries(C).filter(([, c]) => c[0] === i).map(([k, c]) => `<button class="cx ${c[5] || ''}" id="${k}" style="grid-area:${c[1] + 1}/${i + 1}/span ${c[6] || 1}"><b>${c[2]}</b><span>${c[3]}</span><em>Ver passo a passo</em></button>`).join('')).join('');
+const abaixo = k => { const r = new Set(), p = [k]; while (p.length) { const x = p.pop(); for (const y in C) if (C[y][4].includes(x) && !r.has(y)) { r.add(y); p.push(y); } } return r; };
+const junta = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' e ' + l.at(-1);
+function linha(svg, a, b, o, cls) { const R = svg.getBoundingClientRect(), A = a.getBoundingClientRect(), B = b.getBoundingClientRect(), p = document.createElementNS(NS, 'path'); let d;
+  if (B.left >= A.right - 4) { const x0 = A.right - R.left, y0 = A.top + A.height / 2 - R.top, x1 = B.left - R.left - 9, y1 = B.top + B.height / 2 - R.top, m = (x1 - x0) / 2; d = `M${x0} ${y0}C${x0 + m} ${y0} ${x1 - m} ${y1} ${x1} ${y1}`; }
+  else { const x0 = A.left + A.width / 2 - R.left, y0 = A.bottom - R.top, y1 = B.top - R.top - 9; if (y1 < y0 - 8) return; d = `M${x0} ${y0}V${y1}`; }
+  p.setAttribute('d', d); p.setAttribute('marker-end', `url(#${cls ? 's1' : 's0'})`); if (cls) p.setAttribute('class', cls); svg.append(p); }
+const pontas = '<defs>' + [['s0', '#59646c'], ['s1', '#f08a5d']].map(([i, c]) => `<marker id="${i}" viewBox="0 0 8 8" refX="1" refY="4" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0 0L8 4L0 8Z" style="fill:${c};stroke:none"/></marker>`).join('') + '</defs>';
+let foco = null;
+function risca() { const s = f.querySelector('svg'); s.innerHTML = pontas; const on = foco && new Set([foco, ...abaixo(foco)]), cel = innerWidth <= 1000;
+  for (const pronto of [0, 1]) for (const k in C) for (const p of C[k][4]) { const v = on && on.has(p) && on.has(k); if (!!v !== !!pronto) continue;
+    if (cel && C[k][0] !== C[p][0]) continue; linha(s, document.getElementById(p), document.getElementById(k), 0, v ? 'on' : ''); } }
+function escolhe(k, txt) { foco = foco === k && !txt ? null : k; const on = foco ? abaixo(foco) : new Set(); f.classList.toggle('sel', !!foco);
+  for (const x in C) { const e = document.getElementById(x); e.classList.toggle('on', on.has(x)); e.classList.toggle('me', x === foco); }
+  if (!foco) diz.textContent = 'Clique em qualquer caixa para abrir o passo a passo dela.';
+  else { const tela = TELAS.includes(foco), meio = [...on].filter(x => !TELAS.includes(x)).map(x => C[x][2]), nao = Object.keys(C).filter(x => x !== foco && !on.has(x)).map(x => C[x][2]);
+    diz.innerHTML = `<b>${C[foco][2]}</b>: ` + (txt || (tela ? 'só muda esta tela. Nenhum número e nenhuma outra tela muda.' : `refaz sozinho ${junta(meio.concat(TELAS.some(x => on.has(x)) ? ['todas as telas'] : []))}. Não toca em ${junta(nao)}.`)); }
+  risca(); for (const b of document.querySelectorAll('#q button')) b.classList.toggle('on', !!txt && b.dataset.t === txt); }
+f.onclick = e => { const b = e.target.closest('.cx'); if (b) { foco = null; escolhe(b.id); abre(b.id); } };
+// desenho da rede de exemplo: cada parte pode receber cor e marca
+const P = {dj: [40, 140], a: [140, 140], rl: [240, 140], c: [340, 140], b: [440, 140], e: [550, 140], na: [670, 140], a1: [140, 52], a2: [240, 52], b1: [440, 52], b2: [550, 52], b3: [660, 52], c1: [340, 226], c2: [440, 226], c3: [550, 226]};
+const V = {t1: ['dj', 'a'], t2: ['a', 'rl'], u1: ['rl', 'c'], u2: ['c', 'b'], u3: ['b', 'e'], u4: ['e', 'na'], fa1: ['a', 'a1'], fa2: ['a1', 'a2'], fb1: ['b', 'b1'], fb2: ['b1', 'b2'], fb3: ['b2', 'b3'], d1: ['c', 'c1'], d2: ['c1', 'c2'], d3: ['c2', 'c3']};
+function redinha(cor, extra, rot) { const L = (k, c, w) => { const [a, b] = V[k].map(x => P[x]); return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`; };
+  const tx = (x, y, s, c = '#e9eced', a = 'middle') => `<text x="${x}" y="${y}" fill="${c}" font-size="${rot ? 18 : 33}" font-weight="600" text-anchor="${a}" font-family="system-ui,sans-serif">${s}</text>`;
+  let s = `<svg viewBox="0 0 740 ${rot ? 268 : 250}" role="img" aria-label="Desenho de um alimentador de exemplo">`; for (const k in V) s += L(k, (cor[k] || ['#59646c', 4])[0], (cor[k] || ['', 4])[1]);
+  for (const k in P) if (!['dj', 'rl', 'na'].includes(k)) s += `<circle cx="${P[k][0]}" cy="${P[k][1]}" r="4.5" fill="#111314" stroke="#a7b0b6" stroke-width="2"/>`;
+  s += `<rect x="22" y="123" width="36" height="34" rx="6" fill="#fff"/>` + `<text x="40" y="146" font-size="16" font-weight="700" text-anchor="middle" fill="#111" font-family="system-ui">DJ</text>` + `<rect x="222" y="123" width="36" height="34" rx="6" fill="#1e3a8a" stroke="#fff" stroke-width="2"/><text x="240" y="146" font-size="16" font-weight="700" text-anchor="middle" fill="#fff" font-family="system-ui">79</text>`;
+  for (const [x, y] of [[140, 104], [440, 104]]) s += `<rect x="${x - 9}" y="${y - 9}" width="18" height="18" rx="3" fill="#7fe7ff" stroke="#111" stroke-width="2"/>`;
+  s += `<circle cx="670" cy="140" r="10" fill="#111314" stroke="#e040fb" stroke-width="4"/>`; if (rot) s += tx(40, 182, 'disjuntor') + tx(240, 182, 'religador 79') + tx(158, 109, 'fusível', '#a7b0b6', 'start') + tx(458, 109, 'fusível', '#a7b0b6', 'start') + tx(670, 176, 'chave aberta');
+  return s + (extra ? extra(tx) : '') + '</svg>'; }
+const mk = (p, c, r = 13) => `<circle cx="${P[p][0]}" cy="${P[p][1]}" r="${r}" fill="none" stroke="${c}" stroke-width="5"/>`, OR = '#ff8a3d', tod = (ks, c, w) => Object.fromEntries(ks.map(k => [k, [c, w]]));
+const T1 = '#3b82f6', T2 = '#22c55e', T3 = '#facc15', CLS = {...tod(['t1', 't2'], T1, 9), ...tod(['u1', 'u2', 'u3', 'u4', 'd1', 'd2', 'd3'], T2, 8), ...tod(['fa1', 'fa2', 'fb1', 'fb2', 'fb3'], T3, 6)};
+const DES = {classe: () => redinha(CLS, tx => tx(92, 128, 'T1', T1) + tx(610, 128, 'T2', T2) + tx(470, 212, 'sem chave, segue T2', T2) + tx(196, 40, 'T3', T3) + tx(550, 38, 'T3', T3), 1),
+  rede: () => redinha(tod(Object.keys(V), '#a7b0b6', 5), tx => ['t1', 't2', 'u1', 'u2', 'u3', 'u4', 'fa2', 'fb2', 'fb3', 'd2', 'd3'].map(k => { const [a, b] = V[k].map(x => P[x]), x = (a[0] + b[0]) / 2; return `<path d="M${x - 7} ${a[1] - 9}L${x + 8} ${a[1]}L${x - 7} ${a[1] + 9}Z" style="fill:${OR};stroke:none"/>`; }).join('') + tx(560, 262, 'a energia anda do disjuntor até a ponta', OR), 1),
+  nae: () => redinha(CLS, tx => mk('dj', '#ef4444', 27) + `<circle cx="440" cy="104" r="17" fill="none" stroke="#ef4444" stroke-width="5"/><path d="M550 212l13 22h-26Z" style="fill:#16a34a;stroke:#fff;stroke-width:2"/>` + mk('c3', '#ef4444', 21) + tx(92, 112, 'conta no T1', T1) + tx(560, 38, 'conta no T3 que ele abre', T3) + tx(584, 232, 'trafo: conta no T2', T2, 'start'), 1),
+  final: () => redinha(tod(['u1', 'u2', 'u3'], OR, 12), tx => mk('rl', '#fff', 25) + mk('e', '#fff') + tx(240, 205, 'início') + tx(550, 192, 'final')), ramal: () => redinha(tod(['fb1', 'fb2', 'fb3'], OR, 12), tx => `<circle cx="440" cy="104" r="17" fill="none" stroke="#fff" stroke-width="5"/>` + tx(466, 115, 'início', '#e9eced', 'start') + tx(640, 98, 'fim')),
+  km: () => redinha(tod(['u1', 'u2', 'd1'], OR, 12), tx => mk('rl', '#fff', 25) + tx(220, 205, 'início') + tx(362, 192, 'até dar o km', OR, 'start')), chave: () => redinha(tod(['u1', 'u2', 'u3', 'u4', 'd1', 'd2', 'd3'], OR, 12), tx => mk('rl', '#fff', 25) + tx(220, 205, 'início') + tx(466, 115, 'para na chave', '#e9eced', 'start')),
+  ponto: () => redinha({}, tx => mk('b2', OR, 19) + tx(560, 106, 'só neste poste', OR))};
+DES.caminho = DES.final;
+const dg = document.getElementById('dg'), dc = document.getElementById('dc'), volta = []; let atual = null;
+function abre(k, semPilha) { const R = REGRAS[k]; if (!R) return; if (atual && !semPilha && dg.open) volta.push(atual); atual = k; let n = 0;
+  const cod = c => c ? `<code>${c}</code>` : '', ir = (r, t) => r ? `<button class="go" data-ir="${r}">${t}</button>` : '';
+  const passo = x => { n++; if (x[0] === 'p') return `<div class="st"><i>${n}</i><div class="bx largo"><b>${x[1]}</b><p>${x[2]}</p>${cod(x[3])}${ir(x[4], 'Abrir essa regra')}</div></div>`;
+    if (x[0] === 'q') return `<div class="st q"><i><b>?</b></i><div class="bx"><b>${x[1]}</b>${x[2] ? `<p>${x[2]}</p>` : ''}${cod(x[3])}</div><div class="sa"><u>${x[4]}</u>${x[5]}</div><span class="se">${x[4] === 'sim' ? 'não' : 'sim'}, continua</span></div>`;
+    return `<div class="st"><i>${n}</i><div class="bx largo"><b>${x[1]}</b>${x[2] ? `<p>${x[2]}</p>` : ''}<div class="op">${x[3].map(o => `<${o[2] ? `button data-ir="${o[2]}"` : 'div'}>${o[3] ? DES[o[3]]() : ''}<b>${o[0]}</b><span>${o[1]}</span>${o[2] ? '<em>Abrir a regra</em>' : ''}</${o[2] ? 'button' : 'div'}>`).join('')}</div></div></div>`; };
+  const on = C[k] ? [...abaixo(k)] : null, meio = on && on.filter(x => !TELAS.includes(x)).map(x => C[x][2]).concat(on.some(x => TELAS.includes(x)) ? ['todas as telas'] : []), refaz = R.v ? 'refaz sozinho a Tabela única, a Conferência e todas as telas. A classe e a NAE não são tocadas.' : on && on.length ? `refaz sozinho ${junta(meio)}.` : 'só muda esta tela. Nenhum número muda.';
+  dc.innerHTML = `<div class="alto">${volta.length ? '<button data-volta>Voltar</button>' : ''}<button class="fx" data-fecha>Fechar</button></div><h2 id="dt">${R.n}</h2><p class="fr">${R.f}</p>${R.d && k !== 'caminho' ? `<div class="des">${DES[R.d]()}</div>` : ''}${R.s.map(passo).join('')}
+    ${R.e ? `<h4>Exemplo de verdade</h4><div class="eg">${R.e}</div>` : ''}${R.c ? `<h4>O que vale sempre</h4><ul>${R.c.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}${R.l ? `<h4>Falta decidir</h4><a href="${R.l[0]}">${R.l[1]}</a>` : ''}<h4>Se mudar uma regra daqui</h4><div class="rf">${refaz[0].toUpperCase() + refaz.slice(1)}</div>`;
+  if (!dg.open) dg.showModal(); dg.scrollTop = 0; history.replaceState(null, '', '#' + k); }
+const fecha = () => { dg.close(); }; dg.onclose = () => { volta.length = 0; atual = null; history.replaceState(null, '', location.pathname); };
+dg.onclick = e => { if (e.target === dg) return fecha(); const b = e.target.closest('[data-ir],[data-volta],[data-fecha]'); if (!b) return; if ('fecha' in b.dataset) fecha(); else if ('volta' in b.dataset) abre(volta.pop(), 1); else abre(b.dataset.ir); };
+document.querySelector('main').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) abre(b.dataset.r); });
+const Q = [['Regra do T1, T2 ou T3', 'classe', 'muda num lugar só. Trechos, faixa, NAE, contas, planilhas e todas as telas mudam juntas.'],
+  ['Prazo de vencimento da faixa', 'mapa', 'é ajuste na engrenagem. Mapa, painel, relatórios e Excel usam o mesmo prazo na hora.'],
+  ['Como a OS acha o trecho, ou que equipe conta', 'serv', 'muda a regra das OS de faixa, inspeção e manutenção juntas. A classe e a NAE não são tocadas.'],
+  ['Como a NAE é contada', 'nae', 'muda só a conta da NAE. Classe, faixa e inspeção não são tocadas.'],
+  ['Cor, nome, tamanho ou zoom em que aparece', 'mapa', 'só o desenho. Nenhum número muda.'],
+  ['Camada nova no mapa', 'mapa', 'a camada já nasce com T1, T2, T3 e BT, legenda, clique e Excel, porque isso é do mapa e não dela.'],
+  ['Chegou base nova', 'os', 'nada para mexer. A rotina da noite lê, refaz, confere e publica.'],
+  ['Relatório ou croqui', 'sel', 'só a saída. Os dados são os mesmos do mapa.']];
+document.getElementById('q').innerHTML = Q.map(([t, k, d]) => `<button data-k="${k}" data-t="${d}"><b>${t}</b><span>Mexe em: ${C[k][2]}</span></button>`).join('');
+document.getElementById('q').onclick = e => { const b = e.target.closest('button'); if (b) { escolhe(b.dataset.k, b.dataset.t); diz.scrollIntoView({behavior: 'smooth', block: 'center'}); } };
+const EXEMPLOS = [['OS com ativo final: chave 8840224002 até 8822651123', 'A OS diz 27 km. Pela rede dá 25,7 km, em 184 vãos, tudo T1, no LD01084002.'],
+  ['OS sem ativo final: chave 3300345265 até o fim do ramal', 'A OS diz 18 km. Pela rede dá 18,0 km, em 147 vãos, tudo T3, no LD03105019.'],
+  ['Inspeção que gerou manutenção: ETO-INPS01 000518/2026', 'Feita em 27/05/2026 no LD01051035. Gerou 39 manutenções já executadas, como a ETO-RD-PO 001501/2026, de isolador, em 30/09/2026.']];
+const M = [['Seu pedido', 'Entra no escopo com data'], ['Uma caixa muda', 'Só a dona do assunto'], ['Tudo se refaz', 'Sozinho, na ordem certa'], ['Conferência', 'Números iguais em todas as telas', 'gate'], ['Teste', 'Link de homologação para você ver', 'un'], ['Site', 'Publicado depois do seu ok']];
+const m = document.getElementById('m'); m.innerHTML = '<svg></svg>' + M.map(([a, b, c], i) => `<div class="cx ${c || ''}" id="m${i}"><b>${a}</b><span>${b}</span></div>`).join('') + '<div class="vo" id="v1">não bateu</div><div class="vo" id="v2">não gostou</div>';
+function riscaM() { const s = m.querySelector('svg'); s.innerHTML = pontas; const e = i => document.getElementById('m' + i); for (let i = 0; i < 5; i++) linha(s, e(i), e(i + 1), 0, '');
+  if (innerWidth <= 1000) return; const R = s.getBoundingClientRect(), B = i => { const r = e(i).getBoundingClientRect(); return [r.left + r.width / 2 - R.left, r.bottom - R.top]; };
+  [[3, 26, 'v1', .33], [4, 58, 'v2', -.33]].forEach(([i, h, id, o]) => { const [x, y] = B(i), [x1, y1] = B(1), xx = x1 + o * -60, p = document.createElementNS(NS, 'path'); p.setAttribute('d', `M${x} ${y}V${y + h}H${xx}V${y1 + 9}`); p.setAttribute('class', 'on'); p.setAttribute('marker-end', 'url(#s1)'); s.append(p); const v = document.getElementById(id); v.style.left = (x + xx) / 2 + 'px'; v.style.top = y + h + 'px'; }); }
+// como a OS acha a rede: id: [coluna, linha, nome, texto, de quem vem, marca]
+const O = {
+  o1: [1, 2, 'OS que entrou', 'Faixa, inspeção ou manutenção: todas pelo mesmo caminho', []],
+  o2: [2, 2, 'Acha o ativo inicial', 'Pelo número na descrição. Sem número: o elemento ou o poste da OS', ['o1']],
+  o3: [3, 1, 'Tem ativo final', 'Anda pela rede do inicial ao final e nunca passa do final', ['o2']],
+  o4: [3, 2, 'Só tem o inicial', 'Vai do ativo inicial até o fim do ramal, com todas as pontas', ['o2']],
+  o5: [3, 3, 'Serviço num ponto só', 'Fica no ativo e no poste, dentro do trecho dele', ['o2']],
+  o6: [4, 2, 'Confere o km', 'Km da rede contra o km da OS. Não bateu: lista para revisar', ['o3', 'o4', 'o5'], 'gate'],
+  o7: [5, 2, 'Corta por classe', 'Quantos km da OS estão em T1, T2 e T3', ['o6'], 'un'],
+  o8: [6, 1, 'Faixa', 'Data da última limpeza e vencimento de cada vão', ['o7']],
+  o9: [6, 2, 'Inspeção', 'Data da última inspeção e o que ela gerou', ['o7']],
+  o10: [6, 3, 'Manutenção', 'O que foi feito em cada ativo e em cada trecho', ['o7']]};
+// a NAE tem base e caminho próprios
+const NA = {
+  n1: [1, 2, 'Crítica', 'Única base da NAE. Todos os meses, e passo repetido conta uma vez', []],
+  n2: [2, 2, 'Só vegetação', 'Causa Meio Ambiente, com Árvore ou Eucalipto, na média tensão', ['n1'], 'gate'],
+  n3: [3, 2, 'Acha o ativo', 'Pelo número. Se ele foi trocado, pelo de mesmo final', ['n2']],
+  n4: [4, 1, 'Disjuntor', 'Conta no T1', ['n3']], n5: [4, 2, 'Religador ou fusível', 'Conta no trecho que ele abre', ['n3']], n6: [4, 3, 'Trafo e outros', 'Conta no trecho onde está ligado', ['n3']],
+  n7: [5, 2, 'NAE do trecho', 'Soma de todos os ativos dele, com CHI, DEC e FEC', ['n4', 'n5', 'n6'], 'un']};
+const EN = {
+  e1: [1, 1, 'Faixa', 'Vem da OS_STATUS: data da última limpeza do vão', []], e2: [1, 2, 'NAE', 'Vem da Crítica: data de cada ocorrência no trecho', []],
+  e3: [2, '1/3', 'Mesmo trecho, por data', 'As duas só se encontram aqui. Uma base não muda a outra', ['e1', 'e2']],
+  e4: [3, '1/3', 'NAE depois da limpeza', 'Mostra se a faixa resolveu e alimenta o priorizador', ['e3'], 'un']};
+const F = [['f0', 'OS_STATUS', 'Uma base só para tudo. OS repetida conta uma vez e cancelada sai de tudo'],
+  ['f1', 'Limpeza de faixa', ['<b>Feita:</b> só das 8 equipes ETO-RD (PA, PS, PO, GR, AR, AG, GU e DP)', '<b>A fazer:</b> criada e pendente, de qualquer equipe', 'De 2022 em diante', 'OS parcial fica dentro da OS mãe e o km conta uma vez', 'OS copiada de inspeção não conta como limpeza']],
+  ['f2', 'Inspeção', ['<b>Feita:</b> só das equipes IN (ETO-INAR, INPA, INGU, INPS, INDP e INGR)', 'De 2022 em diante', 'De subestação fica fora', 'Corretiva feita por equipe IN pinta só os vãos da estrutura dela']],
+  ['f3', 'Manutenção que a inspeção gerou', ['Cada uma aparece como INSP número → MANUT número', '<b>Situação:</b> vencida, no prazo, feita no prazo, feita fora do prazo ou feita sem prazo na base', 'Ligada pela tarefa anterior da própria OS_STATUS']],
+  ['f4', 'Manutenção executada', ['Corretiva (MC) e preventiva (MP), no ativo onde foi feita', '<b>Departamento:</b> DCMD, DEOP e DMSL, para ligar e desligar', 'OS espelho, da distribuidora e da contratada, conta uma vez']],
+  ['f5', 'Entram na rede pelo mesmo caminho', 'O desenho abaixo vale para as quatro']];
+const fl = document.getElementById('fl'); fl.innerHTML = '<svg></svg>' + F.map(([k, a, b]) => `<div class="cx ${k === 'f5' ? 'un' : ''}" id="${k}" data-r="${{f0: 'os', f1: 'faixa', f2: 'insp', f3: 'gerada', f4: 'exec', f5: 'caminho'}[k]}" tabindex="0" role="button"><b>${a}</b>${Array.isArray(b) ? '<ul>' + b.map(x => `<li>${x}</li>`).join('') + '</ul>' : `<span>${b}</span>`}<em>Ver passo a passo</em></div>`).join('') + '<div class="rot" id="ge">gerou</div>';
+function riscaF() { const s = fl.querySelector('svg'), R = s.getBoundingClientRect(), e = i => document.getElementById('f' + i).getBoundingClientRect(); s.innerHTML = pontas; if (innerWidth <= 1000) return;
+  const seta = (d, c) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('marker-end', `url(#${c ? 's1' : 's0'})`); if (c) p.setAttribute('class', 'on'); s.append(p); };
+  for (const i of [1, 2, 3, 4]) { const r = e(i), x = r.left + r.width / 2 - R.left; if (i !== 3) seta(`M${x} ${e(0).bottom - R.top}V${r.top - R.top - 9}`); seta(`M${x} ${r.bottom - R.top}V${e(5).top - R.top - 9}`); }
+  const a = e(2), b = e(3), y = b.top - R.top + 60; seta(`M${a.right - R.left} ${y}H${b.left - R.left - 9}`, 1); const g = document.getElementById('ge'); g.style.left = (a.right + b.left) / 2 - R.left + 'px'; g.style.top = y - 6 + 'px'; }
+const LIGA = {o1: 'os', o2: 'caminho', o3: 'caminho', o4: 'caminho', o5: 'caminho', o6: 'caminho', o7: 'classe', o8: 'faixa', o9: 'insp', o10: 'exec', n1: 'cri', n2: 'nae', n3: 'nae', n4: 'nae', n5: 'nae', n6: 'nae', n7: 'trecho', e1: 'faixa', e2: 'nae', e3: 'rank', e4: 'rank'};
+function quadro(id, X) { const q = document.getElementById(id), ks = Object.keys(X);
+  q.innerHTML = '<svg></svg>' + ks.map(k => { const c = X[k]; return `<div class="cx ${c[5] || ''}" id="${k}" ${LIGA[k] ? `data-r="${LIGA[k]}" tabindex="0" role="button"` : ''} style="grid-column:${c[0]};grid-row:${c[1]}"><b>${c[2]}</b><span>${c[3]}</span>${LIGA[k] ? '<em>Ver passo a passo</em>' : ''}</div>`; }).join('');
+  return () => { const s = q.querySelector('svg'), cel = innerWidth <= 1000; s.innerHTML = pontas; for (const k of ks) for (const p of X[k][4]) if (!cel || ks.indexOf(k) - ks.indexOf(p) === 1) linha(s, document.getElementById(p), document.getElementById(k), 0, ''); }; }
+const riscos = [quadro('o', O), quadro('na', NA), quadro('en', EN)];
+document.getElementById('ex').innerHTML = EXEMPLOS.map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join('');
+const tudo = () => { risca(); riscaF(); riscos.forEach(r => r()); riscaM(); }; addEventListener('resize', tudo); document.fonts.ready.then(tudo); tudo(); addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.r) abre(e.target.dataset.r); }); if (REGRAS[location.hash.slice(1)]) abre(location.hash.slice(1));
+</script></body></html>
