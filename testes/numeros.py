@@ -132,6 +132,11 @@ for c, i, at in pmtiles("rede.pmtiles", 14):
     if c == "mt" and i in ids and (ids[i][0] != at["a"] or ids[i][1] != at["c"] or at.get("n", ids[i][2]) != ids[i][2]): cl[i] = at
     elif c == "mt" and i not in ids: cl[i] = at
 ve("linhas com classe, alimentador ou nome diferente do painel", 0, len(cl))
+print("== toda OS que tem km na rede aparece em algum trecho"); st = [0, 0]
+for a in als:
+    st[0] += sum(1 for o in J(f"al/{a}.json")["os"] if (o[5] or 0) > 0 and not o[14][0])
+    st[1] += sum(1 for r in J(f"sv/{a}.json")["ins"] if sum(r[4]) > 0 and not r[7]) if os.path.exists(os.path.join(D, "sv", a + ".json")) else 0
+ve("OS de faixa com km e sem trecho", 0, st[0]); ve("inspeções com km e sem trecho", 0, st[1])
 print("== DEC e FEC da vegetação x o que a empresa calcula na própria Crítica (passos que valem, sem baixa tensão)")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "gera")); import csv, glob, gis as G, critica as N; I_ = J("indicadores.json"); emp, vis = [0, 0], set()
 for f in glob.glob(os.path.join(G.local("critica"), "Critica-CHEIO_*-%s.txt" % I_["ano"])):

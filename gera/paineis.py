@@ -55,8 +55,9 @@ def onde(R, o, al):
 
 
 def vale(R, k):
-    """Trechos que a OS atendeu de verdade, do maior para o menor: 10% do trecho ou 300 m, o mesmo corte da data e da situação dele na tela (selecao.js, conta)."""
-    return [t + 1 for t, v in k.most_common() if v > min(300, .1 * R.trechos[t]["m"])]
+    """Trechos que a OS atendeu de verdade, do maior para o menor: 10% do trecho ou 300 m, o mesmo corte da data e da situação dele na tela
+    (selecao.js, conta). OS pequena não passa desse corte em lugar nenhum: conta onde está, no trecho em que mais fez e nos que têm pelo menos metade disso."""
+    L = k.most_common(); return [t + 1 for t, v in L if v > min(300, .1 * R.trechos[t]["m"]) or v >= L[0][1] / 2 > 0]
 
 
 def repetidas(R, FX):
