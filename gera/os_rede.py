@@ -193,7 +193,7 @@ def inspecao(R, A, d, X):
         elif insp and r.ELEMENTO == al: v, como = por.get(al, []), "alimentador inteiro"
         elif r.ELEMENTO == al: v, como = [], "sem ponto na OS"
         else: v, como = A.acha(al, "", r.ELEMENTO or "", r.ESTRUTURA or "", not insp)[:2]
-        L.append(dict(os=r.num, task=str(r.TASK or "").split(".")[0], al=al, dia=dia, criada=cr, tipo=re.sub(r"^INSP\s*-\s*(INSPECAO\s+)?", "", t)[:40].capitalize(), insp=insp, vaos=v, como=como, ini=r.ELEMENTO or "", m=soma(R, v)))
+        L.append(dict(os=r.num, task=str(r.TASK or "").split(".")[0], al=al, dia=dia, criada=cr, tipo=re.sub(r"^INSP\s*-\s*(INSPECAO\s+)?", "", t), insp=insp, vaos=v, como=como, ini=r.ELEMENTO or "", m=soma(R, v)))
     ult = [None] * R.N
     for i, o in enumerate(L):
         for s in o["vaos"]:

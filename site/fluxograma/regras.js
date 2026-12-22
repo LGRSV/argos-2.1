@@ -1,0 +1,218 @@
+// O passo a passo de cada caixa. p = passo; q = pergunta (sai: qual resposta sai do caminho, e para onde); r = caminhos possíveis
+// p: [título, explicação, como o sistema faz]   q: [pergunta, explicação, como o sistema faz, 'sim' ou 'não' que sai, o que acontece]
+const REGRAS = {
+gis: {n: 'GIS da rede', f: 'É o cadastro da rede: onde está cada poste, cada fio, cada chave e cada trafo.', s: [
+  ['p', 'Abre os arquivos do GIS', 'Só para ler. O ARGOS nunca escreve no GIS.', 'abre em modo leitura'],
+  ['p', 'Lê vão por vão', 'Vão é o pedaço de fio entre dois postes. São 945.728 vãos de média tensão (94.255 km) e 1.222.617 de baixa (26.257 km).', 'tabela de vãos → 1 linha por vão'],
+  ['q', 'O vão está marcado como removido?', 'Rede que foi desmontada continua no cadastro com essa marca.', 'Estado = "Removed"', 'sim', 'Fica fora do mapa e das contas'],
+  ['q', 'O vão tem alimentador?', 'Sem alimentador não dá para saber de onde vem a energia.', 'Alimentador vazio', 'não', 'Fica fora e entra na lista de erros de cadastro'],
+  ['p', 'Guarda o que interessa', 'Código, alimentador, fase, metros, postes das pontas e o desenho.', 'código do vão = a chave de tudo']],
+  c: ['Se o GIS está errado, o ARGOS não inventa: mostra e coloca na lista de erros de cadastro.', 'O código do vão nunca muda de lugar. É nele que OS e NAE ficam presas.']},
+
+os: {n: 'OS_STATUS', f: 'É a planilha com todas as ordens de serviço: o que foi feito, quando, por quem e em qual ativo.', s: [
+  ['p', 'Procura o arquivo mais novo', 'No PC e no OneDrive. Vale a data do último serviço dentro do arquivo, não o dia em que ele foi salvo.', 'maior data dentro da base'],
+  ['p', 'Tira as linhas repetidas', 'A mesma OS pode vir em várias linhas. Fica só a linha com a execução mais recente.', 'mesma equipe + mesmo número → 1 linha'],
+  ['q', 'A OS foi cancelada?', 'Cancelada não é serviço feito nem serviço a fazer.', 'SITUACAO = "CANCELADA"', 'sim', 'Sai de tudo: mapa, contas, listas e Excel'],
+  ['r', 'Que tipo de serviço é?', 'Cada tipo tem regra própria.', [
+    ['Limpeza de faixa', 'Tipo "LIMPEZA DE FAIXA"', 'faixa'], ['Inspeção', 'Equipe com IN no código', 'insp'],
+    ['Manutenção que a inspeção gerou', 'Nasceu de uma inspeção', 'gerada'], ['Manutenção executada', 'Corretiva (MC) ou preventiva (MP)', 'exec']]]],
+  c: ['É uma base só para as quatro. Todas ficam sempre com a mesma data.', 'Dela NÃO sai a NAE. A NAE vem só da Crítica.', 'Telefone, CPF, e-mail e nome de pessoa nunca vão para o site.'],
+  e: 'A base de 12/12/2026 tem 571.596 linhas, de janeiro de 2014 até aquele dia.'},
+
+cri: {n: 'Crítica', f: 'É a base dos desligamentos: cada vez que faltou energia, onde foi, quanto durou e por quê. É a única base da NAE.', s: [
+  ['p', 'Junta os arquivos de todos os meses', 'De janeiro de 2026 até o último dia que existir.', '1 arquivo por mês'],
+  ['q', 'O mesmo passo veio em dois arquivos?', 'Acontece na virada do mês.', 'mesma ocorrência + mesmo passo', 'sim', 'Conta uma vez, pelo arquivo do mês certo'],
+  ['p', 'Guarda cada ocorrência', 'Ativo, dia e hora, causa, clientes sem energia e duração.', '1 linha por passo de manobra'],
+  ['p', 'Troca código antigo de alimentador', 'Se o alimentador mudou de nome, a ocorrência vai para o nome de hoje.', 'tabela código antigo → código novo']],
+  c: ['A Crítica nunca muda trecho, faixa, inspeção ou manutenção.', 'O texto livre da ocorrência não é publicado.', 'Setembro de 2026 pode estar menor: 3.363 registros foram expurgados por emergência.']},
+
+out: {n: 'Outras bases', f: 'Informações que entram por cima da rede. Cada uma tem a sua data.', s: [
+  ['p', 'Queimadas', 'Focos de calor vistos por satélite, atualizados ao longo do dia, com a distância até a rede.', 'foco perto do vão → aviso no trecho'],
+  ['p', 'Podas urbanas', 'Situação de cada quadra em Palmas, Araguaína e Gurupi.', 'OS de poda + quadra'],
+  ['p', 'Solicitações do app', 'Pedidos de limpeza feitos no aplicativo, do ativo inicial ao final.', 'mesmo caminho da OS na rede'],
+  ['p', 'VERA', 'Vegetação já mapeada em cada cidade.', 'km mapeado por classe'],
+  ['p', 'Clientes', 'Quantidade de unidades consumidoras ligadas em cada trafo. Sem nome nem cadastro.', 'soma por trafo → trecho']],
+  c: ['Nenhuma delas muda a classe nem a limpeza de faixa.']},
+
+rede: {n: 'Rede', f: 'Liga os vãos uns nos outros e descobre o caminho da energia, do disjuntor até a ponta.', d: 'rede', s: [
+  ['p', 'Junta as pontas que se tocam', 'Dois vãos estão ligados quando a ponta de um é exatamente a ponta do outro.', 'mesma ponta, com precisão de 1 milímetro'],
+  ['p', 'Usa os jumpers', 'Jumper é o fio curto que liga dois vãos no mesmo poste.', 'jumper une as duas pontas'],
+  ['q', 'Tem chave aberta no caminho?', 'Na chave aberta a energia não passa. É onde um alimentador acaba e o outro começa.', 'chave NA solta a ponta do vão', 'sim', 'O caminho para ali'],
+  ['q', 'Sobrou ponta solta?', 'Às vezes falta um jumper no cadastro.', 'outro pedaço a até 3 m, no mesmo poste', 'sim', 'Liga se estiver colado. Se não, marca "sem ligação no GIS"'],
+  ['p', 'Sai andando do disjuntor', 'Vai de vão em vão até todas as pontas. Assim sabe o que está antes e o que está depois de cada chave.', 'menor caminho a partir do disjuntor'],
+  ['p', 'Põe os ativos no lugar', 'Chave, trafo e regulador entram no ponto da rede onde estão.', 'ponto exato; senão, o mais perto até 30 m']],
+  c: ['Dois fios no mesmo poste não estão ligados só por isso.', 'Um alimentador só encosta no outro em chave aberta.'],
+  e: 'Hoje: 945.728 vãos, 328 alimentadores e 88.180 chaves no lugar. Só 2 pedaços ficaram sem ligação no GIS.'},
+
+classe: {n: 'Classe T1, T2 e T3', f: 'Diz a classe de cada vão olhando a proteção que vem antes dele. É calculada aqui e em nenhum outro lugar.', d: 'classe', s: [
+  ['p', 'Sai do disjuntor como T1', 'Tudo que vem logo depois do disjuntor começa como T1.', 'primeiro vão = T1'],
+  ['q', 'Passou por um religador 79?', 'Religador é a chave que desliga e religa sozinha. Só o que começa com 79 abre T2.', 'tipo religador E número começa com 79 E saída trifásica', 'sim', 'Dali para a frente é T2'],
+  ['q', 'Passou por proteção com elo?', 'Elo é o fio que queima dentro do fusível. Vale para fusível com elo e para religador que não é 79.', 'elo no padrão 10K, 1H, 25T... OU religador 40, 41, 42', 'sim', 'Dali para a frente é T3'],
+  ['q', 'É faca, lâmina ou chave sem elo?', 'Elas só abrem e fecham, não protegem.', 'sem elo ou LAM', 'sim', 'Continua a classe que já vinha'],
+  ['q', 'O vão está no caminho até a próxima subestação?', 'O caminho tem que ser trifásico do começo ao fim e só pode ter religador que começa com 79. Fusível com elo, religador que não é 79 ou um pedaço de uma fase no meio tira o T1 desse caminho.', 'disjuntor → religadores 79 → chave aberta → outro disjuntor, tudo trifásico', 'sim', 'O caminho inteiro é T1'],
+  ['q', 'O vão é monofásico?', 'Uma fase só.', 'fase = A, B ou C', 'sim', 'É T3 em qualquer lugar'],
+  ['p', 'Derivação sem chave segue a linha', 'Ramal que sai sem nenhum dispositivo fica com a classe de onde saiu.', 'sem dispositivo → mesma classe'],
+  ['p', 'Guarda o motivo', 'Ao clicar no vão, o mapa diz por quê: "T3, vem depois do fusível 0310154009".', 'classe + ativo que decidiu']],
+  c: ['Cada vão tem uma classe só, igual em todas as telas.', 'Contar ativo, OS ou NAE nunca muda a classe.', 'Regra nova só entra com o seu ok, com mapa de antes e depois.'],
+  e: 'No Guaraí (LD04038009), depois do religador 7901105009 é T2, e os ramais com fusível são T3.', l: ['../decidir/', 'Ver as regras da classe com exemplos']},
+
+trecho: {n: 'Trechos', f: 'Junta os vãos seguidos da mesma classe num trecho, com nome, começo e fim.', d: 'classe', s: [
+  ['p', 'Começa um trecho em cada proteção', 'O disjuntor começa o T1, cada religador 79 começa um T2 e cada fusível começa um T3.', 'mudou a classe ou a proteção → trecho novo'],
+  ['p', 'Dá o nome', 'O do disjuntor é T1. Os outros recebem letra pela distância: T2-A, T2-B, T3-A...', 'mais perto do disjuntor = letra A'],
+  ['p', 'Marca o ativo de início', 'É a proteção que abriu o trecho.', 'nunca aparece "derivação"'],
+  ['p', 'Marca o ativo de fim', 'São as próximas proteções. Se não tiver mais nenhuma, é "fim de linha" com o número do poste.', 'fim do T1 = começo do T2'],
+  ['q', 'O trecho nasceu sem proteção?', 'Acontece quando o ramal só virou T3 porque ficou monofásico.', 'sem dispositivo na entrada', 'sim', 'Mostra o poste da derivação e a proteção de cima'],
+  ['p', 'Soma o que tem nele', 'Km, fases, municípios, urbano ou rural, clientes.', 'soma dos vãos']],
+  c: ['O nome pode mudar quando a classe muda. Por isso OS e NAE ficam presas ao vão e ao ativo, nunca ao nome do trecho.']},
+
+serv: {n: 'OS na rede', f: 'Pega cada OS da OS_STATUS e descobre que pedaço da rede ela atendeu. Escolha o tipo para ver a regra dele.', s: [
+  ['r', 'Qual OS você quer entender?', '', [
+    ['Limpeza de faixa', 'Que pedaço foi limpo, quando e quando vence', 'faixa'], ['Inspeção', 'Que pedaço foi inspecionado', 'insp'],
+    ['Manutenção que a inspeção gerou', 'O que nasceu de cada inspeção', 'gerada'], ['Manutenção executada', 'O que foi feito, por departamento', 'exec'],
+    ['O caminho na rede', 'Do ativo inicial ao final, ou até o fim do ramal', 'caminho']]]],
+  c: ['As quatro usam o mesmo caminho na rede. Mudou o caminho, muda nas quatro.']},
+
+faixa: {n: 'Limpeza de faixa', f: 'Descobre que pedaço da rede já teve o mato cortado, quando foi e quando vence.', v: 'serv', s: [
+  ['q', 'É OS de limpeza de faixa?', 'Olha o tipo de serviço.', 'DESCESQUEMA = "MC - LIMPEZA DE FAIXA RD" ou "LD"', 'não', 'Vai para inspeção ou manutenção'],
+  ['q', 'É cópia de uma inspeção?', 'A descrição começa com "VEGETAÇÃO >" e não tem número de obra.', 'descrição copiada da inspeção', 'sim', 'Não conta como limpeza'],
+  ['q', 'É parcial de outra OS?', 'Foi aberta só para pagar uma parte ou medir.', 'mesma obra, "pagamento parcial"', 'sim', 'Fica dentro da OS mãe e o km não soma de novo'],
+  ['q', 'Já foi executada?', 'Aqui entram as OS de qualquer equipe.', 'SITUACAO = "EXECUTADA"', 'não', 'Aparece como criada (tracejado) ou pendente (pontilhado)'],
+  ['q', 'A equipe é uma das 8 ETO-RD?', 'Só elas contam como limpeza feita: PA, PS, PO, GR, AR, AG, GU e DP.', 'CODEQUIPE começa com ETO-RD-PA, PS, PO...', 'não', 'Não conta como limpeza feita'],
+  ['p', 'Acha a data', 'Vale o fim da execução. Se o fim veio mais de 60 dias depois do início, foi fechamento em lote e vale o início.', 'FIM_EXEC; se passar de 60 dias, INICIO_EXEC'],
+  ['q', 'É de 2022 em diante?', 'Limpeza de 2021 para trás não aparece.', 'ano ≥ 2022', 'não', 'O vão fica "Sem registro"'],
+  ['p', 'Acha o pedaço da rede', 'Do ativo inicial ao final, ou até o fim do ramal.', 'usa "O caminho na rede"', 'caminho'],
+  ['p', 'Grava a data em cada vão', 'Se o vão já tinha sido limpo antes, fica a limpeza mais nova dele.', 'data mais recente por vão'],
+  ['p', 'Calcula o vencimento', 'T1 vence em 36 meses, T2 em 48 e T3 em 60. O prazo muda na engrenagem do mapa.', 'data da limpeza + prazo da classe'],
+  ['r', 'Qual é a situação do vão hoje?', '', [['Em dia', 'Falta mais de 12 meses'], ['Vence em breve', 'Falta até 12 meses'], ['Vencida', 'O prazo já passou'], ['Sem registro', 'Nenhuma limpeza desde 2022']]]],
+  c: ['Cada vão tem a sua data. Limpeza nova num pedaço não esconde o pedaço vencido.', 'A situação do trecho inteiro é a pior que ocupe mais de 10% dele ou 300 metros.', 'Os km de todas as situações somam o total da rede.'],
+  e: 'OS com a chave 3300345265 até o fim do ramal: a OS diz 18 km e a rede deu 18,0 km, em 147 vãos, tudo T3.'},
+
+insp: {n: 'Inspeção', f: 'Descobre que pedaço da rede a equipe de inspeção já percorreu e quando.', v: 'serv', s: [
+  ['q', 'A equipe tem IN no código?', 'São as equipes de inspeção: ETO-INAR, INPA, INGU, INPS, INDP e INGR.', 'CODEQUIPE contém "-IN"', 'não', 'Não é inspeção'],
+  ['q', 'Já foi executada?', '', 'SITUACAO = "EXECUTADA"', 'não', 'Entra só na lista, marcada como aberta'],
+  ['q', 'É de subestação?', 'Aqui só interessa a rede.', 'tipo termina em "- SE"', 'sim', 'Fica fora'],
+  ['q', 'É de 2022 em diante?', '', 'ano ≥ 2022', 'não', 'Fica fora'],
+  ['q', 'É inspeção mesmo?', 'Às vezes a equipe de inspeção faz um conserto no caminho.', 'tipo começa com "INSP"', 'não', 'Pinta só os vãos do poste onde o conserto foi feito'],
+  ['p', 'Acha o ativo inicial', 'É o ELEMENTO da OS. Se for o próprio alimentador, a inspeção cobre ele inteiro.', 'ELEMENTO da OS'],
+  ['p', 'Pinta até o ativo final', 'Vai do ativo inicial até as próximas chaves. Se não tiver chave depois, vai até o fim do ramal.', 'próxima chave = ativo final', 'caminho'],
+  ['p', 'Grava a data em cada vão', 'Vale a inspeção mais nova. O mapa pinta pelo ano, com um ponto vermelho no começo e em cada fim.', 'data mais recente por vão'],
+  ['p', 'Procura o que ela gerou', 'As OS de manutenção que nasceram dessa inspeção.', 'usa a regra ao lado', 'gerada']],
+  c: ['Alimentador sem inspeção mostra 0 km, e não "sem dados".', 'A inspeção não limpa faixa nem muda vencimento.'],
+  e: 'ETO-INPS01 000518/2026, feita em 27/05/2026 no LD01051035.'},
+
+gerada: {n: 'Manutenção que a inspeção gerou', f: 'Mostra o que saiu de cada inspeção: que OS nasceram dela e se já foram feitas.', v: 'serv', s: [
+  ['p', 'Pega o número da tarefa da inspeção', 'Toda OS tem um número de tarefa.', 'TASK da inspeção'],
+  ['p', 'Procura as OS que nasceram dela', 'Cada OS guarda qual foi a tarefa anterior. Se for a da inspeção, nasceu dela.', 'PREVIOUSTASK = TASK da inspeção'],
+  ['q', 'Já foi executada?', '', 'SITUACAO = "EXECUTADA"', 'sim', 'Executada no prazo ou fora do prazo, comparando com a data limite'],
+  ['q', 'O prazo já passou?', 'Ainda não foi feita.', 'DATA_LIMITE antes de hoje', 'sim', 'Vencida'],
+  ['p', 'Sobrou: está no prazo', 'Ainda não foi feita, mas a data limite não chegou.', 'no prazo'],
+  ['p', 'Mostra as duas juntas', 'No poste aparece "INSP número → MANUT número". Clicar numa abre a outra.', 'liga as duas OS'],
+  ['q', 'A OS não diz de onde veio?', 'A equipe pode ter aberto pelo tablet, sem ligar à inspeção.', 'sem tarefa anterior + inspeção no mesmo trecho até 1 ano antes', 'sim', 'Aparece separada, como "inspeção provável"']],
+  c: ['O poste fica com a cor da pior situação dele.'],
+  e: 'A ETO-INPS01 000518/2026 gerou 39 manutenções já feitas. Uma delas: ETO-RD-PO 001501/2026, de isolador, em 30/09/2026.'},
+
+exec: {n: 'Manutenção executada', f: 'Mostra tudo que foi consertado ou prevenido em cada ativo, e por qual departamento.', v: 'serv', s: [
+  ['q', 'É manutenção?', 'Corretiva, preventiva ou serviço do DMSL.', 'tipo começa com "MC", "MP" ou "DMSL"', 'não', 'Não entra'],
+  ['q', 'Já foi executada?', '', 'SITUACAO = "EXECUTADA"', 'não', 'Não conta como manutenção feita'],
+  ['q', 'É a mesma OS aberta duas vezes?', 'A distribuidora e a contratada abrem o mesmo serviço.', 'mesmo tipo, ativo, data e descrição', 'sim', 'Conta uma vez só'],
+  ['r', 'De qual departamento é?', 'Testa nesta ordem e para na primeira que servir.', [
+    ['DMSL', 'A equipe executora diz DMSL, ou o tipo é "DMSL - ..."'], ['DEOP', 'A equipe executora é DEOP, ou a descrição diz "NAE DEOP"'],
+    ['DCMD', 'A equipe executora é outra: linha viva ou linha morta'], ['Sem equipe executora', 'Vale o código: ETO-OP é DEOP; ETO-SE, TL, LT, PROT são DMSL; o resto é DCMD']]],
+  ['p', 'Acha o ativo', 'Primeiro o poste ou ativo da ESTRUTURA. Sem ele, o ELEMENTO.', 'ESTRUTURA → ELEMENTO'],
+  ['q', 'Achou no mapa?', '', 'ativo existe no GIS', 'não', 'Aparece só na lista, com o total à parte'],
+  ['p', 'Soma no ativo e no trecho', 'Um símbolo por ativo, na cor do ano do último serviço, com a quantidade.', 'conta por ativo, trecho, ano e departamento']],
+  c: ['Os botões DCMD, DEOP e DMSL tiram as OS do mapa, dos totais e do relatório ao mesmo tempo.']},
+
+caminho: {n: 'O caminho na rede', f: 'Descobre exatamente quais vãos a OS atendeu, andando pela rede como a equipe andou.', v: 'serv', d: 'caminho', s: [
+  ['p', 'Procura o ativo inicial', 'Primeiro na descrição da OS ("Chave inicial 8840224002"). Se não tiver, usa o ELEMENTO. Se não tiver, o poste.', 'descrição → ELEMENTO → ESTRUTURA'],
+  ['q', 'O ativo existe no GIS?', '', 'procura pelo número', 'não', 'Vai para a lista "sem localização", com o motivo'],
+  ['r', 'O que a OS diz sobre o fim?', 'É aqui que o caminho muda.', [
+    ['Tem ativo final', 'Anda pela rede do inicial até o final e para nele. Nunca passa do final', '', 'final'],
+    ['"Até o final do ramal"', 'Vai do ativo inicial até todas as pontas depois dele', '', 'ramal'],
+    ['Só o ativo e os km', 'Pinta a partir do ativo, os vãos mais perto primeiro, até completar os km', '', 'km'],
+    ['Só o ativo', 'Vai até a próxima chave', '', 'chave'],
+    ['Serviço num ponto', 'Fica no poste ou no ativo, sem pintar a linha', '', 'ponto']]],
+  ['p', 'Só desce, nunca sobe', 'O caminho vai para longe do disjuntor. Nunca volta em direção à subestação.', 'usa o sentido da rede'],
+  ['q', 'A OS diz "toda a rede trifásica"?', '', 'texto da descrição', 'sim', 'Pinta só os vãos trifásicos'],
+  ['q', 'O km da rede bate com o km da OS?', 'Compara os dois números.', 'entre metade e o dobro', 'não', 'Marca "Revisar" e entra na lista para conferir'],
+  ['p', 'Corta por classe', 'Soma quantos km caíram em T1, em T2 e em T3.', 'km por classe, vão a vão']],
+  c: ['O caminho segue o fio, nunca uma linha reta no mapa.', 'Se a classe mudar amanhã, os km da OS mudam de classe sozinhos, porque ela está presa ao vão.'],
+  e: 'Chave 8840224002 até 8822651123: a OS diz 27 km e a rede deu 25,7 km, em 184 vãos, tudo T1. No teste com 100 OS "até o final do ramal", 78 ficaram entre 80% e 125% do km da OS.'},
+
+nae: {n: 'NAE na rede', f: 'Liga cada desligamento por vegetação ao ativo que atuou e ao trecho certo. Vem só da Crítica.', d: 'nae', s: [
+  ['q', 'A causa é vegetação?', 'Conta Árvore, de qualquer porte, e Eucalipto. "Árvore no ramal" e "poda de árvores" ficam fora.', 'causa Meio Ambiente E subcausa Árvore ou Eucalipto', 'não', 'Não entra na NAE do ARGOS'],
+  ['p', 'Junta os passos da mesma ocorrência', 'Religar a rede pode levar vários passos. Tudo isso é um desligamento só.', '1 ocorrência = 1 NAE'],
+  ['q', 'O ativo existe no GIS?', 'Procura pelo número do ativo.', 'número da Crítica = número do GIS', 'não', 'Usa a coordenada e avisa que é aproximada. Sem coordenada, vai para a lista com o motivo'],
+  ['r', 'Que ativo atuou?', 'É isso que decide o trecho.', [['Disjuntor', 'Conta no T1'], ['Religador ou fusível', 'Conta no trecho que ele abre'], ['Trafo e outros', 'Conta no trecho onde está ligado'], ['Subestação', 'Fica à parte, fora dos trechos']]],
+  ['q', 'O mesmo evento veio em dois alimentadores?', 'Mesmo ativo, mesmo dia e mesma hora.', 'ativo + dia + hora iguais', 'sim', 'Conta 1 no trecho'],
+  ['p', 'Calcula o CHI', 'Clientes sem energia vezes o tempo parado, passo a passo.', 'soma de clientes × horas'],
+  ['q', 'Foi expurgada por emergência?', '', 'marca de expurgo na Crítica', 'sim', 'Conta na NAE, mas vale 0 no DEC e no FEC'],
+  ['p', 'Soma no trecho', 'A NAE do trecho é a soma de todos os ativos dele.', '1 do trafo + 1 da chave = 2']],
+  c: ['Se a classe mudar, a NAE muda de trecho sozinha, porque está presa ao ativo.', 'O total do alimentador e a soma dos trechos têm de fechar na tela. Se houver diferença, a tela explica.']},
+
+tab: {n: 'Tabela única', f: 'Um lugar só com tudo de cada vão e de cada ativo. É como uma planilha em que cada linha é um vão.', s: [
+  ['p', 'Uma linha por vão', 'Código, alimentador, trecho, classe e o motivo dela, fase, metros, município, urbano ou rural, última limpeza e última inspeção.', '945.728 linhas'],
+  ['p', 'Uma linha por ativo', 'Número, tipo, alimentador, trecho, classe, o que ele abre, elo, carga, OS e NAE.', 'chaves, religadores, trafos, reguladores...'],
+  ['p', 'Uma linha por OS e por ocorrência', 'Cada uma com os vãos e o ativo onde ela caiu.', 'ligada pelo código, nunca pelo nome do trecho'],
+  ['p', 'Todas as telas leem daqui', 'Mapa, painel, relatório, Excel e ranking não fazem conta própria.', 'mudou aqui, mudou em tudo']],
+  c: ['Era isto que faltava no 2.0: lá existem três classificações ao mesmo tempo, uma em cada tela.']},
+
+conf: {n: 'Conferência', f: 'Antes de publicar, o sistema confere as contas sozinho. Se uma não bater, nada vai para o site e você recebe um aviso.', s: [
+  ['q', 'T1 + T2 + T3 dá o total da rede?', '', 'soma das classes = soma dos vãos', 'não', 'Trava'],
+  ['q', 'A classe é a mesma em todas as telas?', 'Compara mapa, painel, relatório e Excel, vão por vão.', 'zero diferença', 'não', 'Trava'],
+  ['q', 'Tem vão monofásico em T1 ou T2?', '', 'zero vão', 'sim', 'Trava'],
+  ['q', 'Tem T2 que começa sem religador 79?', '', 'zero trecho', 'sim', 'Trava'],
+  ['q', 'Os km da faixa fecham com o total?', 'Anos mais "sem registro".', 'diferença de até 0,1%', 'não', 'Trava'],
+  ['q', 'O total de OS e de NAE é o da base?', '', 'site = arquivo de origem', 'não', 'Trava'],
+  ['q', 'Algum número mudou demais desde ontem?', 'Pode ser base cortada ou arquivo errado.', 'variação acima de 20%', 'sim', 'Trava e mostra o que mudou'],
+  ['q', 'Tem telefone, CPF, e-mail ou senha nos arquivos?', '', 'varre tudo que vai ser publicado', 'sim', 'Trava'],
+  ['q', 'As telas abrem e os botões funcionam?', 'Um robô abre o site, clica em cada botão e confere.', 'PC e celular', 'não', 'Trava']],
+  c: ['Se travar, o site continua com a versão anterior, inteira. Nunca fica metade nova e metade velha.']},
+
+mapa: {n: 'Mapa único', f: 'Um mapa só, de satélite, na tela inteira, com a cara da Clássica. Nada abre em outra página.', s: [
+  ['p', 'Abre com a rede inteira', 'Todos os vãos do estado num arquivo só, lido aos pedaços.', 'testado: abre em 0,7 segundo'],
+  ['q', 'O botão da classe está ligado?', 'T1, T2, T3 e BT ficam no alto.', 'vale para todas as camadas', 'não', 'Some tudo dela: linha, ativo, ponto e km'],
+  ['r', 'Qual camada está ligada?', 'Dá para ligar mais de uma.', [['Rede', 'Cor da classe: T1 azul, T2 verde, T3 amarelo'], ['Faixa', 'Cor do ano da limpeza, ou da situação'], ['Inspeção', 'Cor do ano da inspeção'], ['Insp→manut', 'Pontos pela situação da OS'], ['Manutenção', 'Símbolo por ativo, por departamento'], ['NAE', 'Selo com a quantidade no trecho e no ativo'], ['Queimadas', 'Focos perto da rede']]],
+  ['p', 'Abre o alimentador no próprio mapa', 'Clicar no trecho acende o alimentador ali mesmo, no mapa grande. Não abre outra página nem outro mapa. Cada um aberto ganha um chip no alto, com o nome.', 'um mapa só, pode abrir vários'],
+  ['p', 'Tira o alimentador', 'No chip: o olho esconde e o × tira. Clicar no vazio solta o trecho.', 'um chip por alimentador'],
+  ['p', 'Mostra os ativos conforme chega perto', 'De longe só subestação e religador. De perto, chaves, trafos e postes.', 'subestação aparece sempre']],
+  c: ['Camada nova já nasce com T1, T2, T3 e BT, legenda, clique e Excel. Isso é do mapa, não da camada.']},
+
+painel: {n: 'Painel do alimentador', f: 'O resumo do alimentador ao lado do mapa, como na Clássica.', s: [
+  ['p', 'Mostra as classes', 'Quantos trechos e quantos km tem em T1, T2, T3 e BT.', 'soma da tabela única'],
+  ['p', 'Mostra a faixa', 'Por ano ou por vencimento, com os km e a taxa de cobertura do T1.', 'mesma conta do mapa'],
+  ['p', 'Mostra OS, inspeção e NAE', 'Cada uma com a sua lista. Clicar leva ao lugar no mapa.', 'mesma lista do Excel'],
+  ['p', 'Lista os trechos', 'Da maior NAE para a menor, ou na ordem da rede.', 'você escolhe a ordem'],
+  ['p', 'Abre o trecho', 'Ativo de início e de fim, km, fases, municípios, clientes, última limpeza e última inspeção.', 'clique no trecho']],
+  c: ['Com vários alimentadores abertos, o painel mostra um por vez. O chip escolhido manda.']},
+
+sel: {n: 'Ctrl+M e relatórios', f: 'Escolher um pedaço da rede no mapa e tirar croqui, KMZ, Excel e PDF dele.', s: [
+  ['p', 'Aperta Ctrl+M', 'No celular é o botão do lápis.', 'entra no modo seleção'],
+  ['r', 'Como quer escolher?', '', [['Trecho inteiro', 'Um clique'], ['Do ativo até o fim', 'Clica no ativo: já marca tudo depois dele'], ['De um ponto a outro', 'Clica no começo e no fim']]],
+  ['p', 'Marca Leve ou Pesada', 'Para o croqui: Leve é Expedita e Pesada é Convencional.', 'km de cada uma ao vivo'],
+  ['r', 'O que quer tirar?', '', [['Croqui', 'No modelo da Energisa'], ['KMZ', 'Abre no Google Earth'], ['Relatório de faixa', 'Excel e PDF'], ['Relatório de manutenção', 'Com inspeções e departamentos'], ['Excel de tudo', 'Trechos, ativos, OS e NAE do pedaço']]]],
+  c: ['O relatório usa a mesma classe e as mesmas OS do mapa.']},
+
+xls: {n: 'Excel de qualquer recorte', f: 'O que está filtrado no mapa vira planilha.', s: [
+  ['p', 'Pega o recorte', 'O que estiver aberto: estado, regional, polo, município, alimentador, trecho ou seleção.', 'mesmos filtros do mapa'],
+  ['p', 'Monta as abas', 'Trechos, ativos, limpeza de faixa, inspeção, manutenção gerada, manutenção executada e NAE.', 'uma aba por assunto'],
+  ['p', 'Põe tabela dinâmica', 'Dinâmica de verdade, em azul claro e sem texto sobrando.', 'pronta para filtrar'],
+  ['q', 'Passou do limite do Excel?', 'O Excel aceita cerca de um milhão de linhas.', 'mais de 1.048.576 linhas', 'sim', 'Divide em partes']],
+  c: ['Os totais da planilha são os mesmos da tela.']},
+
+rank: {n: 'Rankings e priorizador', f: 'Diz o que limpar primeiro, com a conta aberta.', s: [
+  ['p', 'Soma a nota', 'NAE 30%, DEC 30%, FEC 20%, lente de imagem 10% e lente de meio ambiente 10%.', 'nota = soma de peso × valor'],
+  ['q', 'Foi limpo nos últimos 12 meses?', 'E a limpeza cobriu pelo menos metade do trecho.', 'limpeza efetiva', 'sim', 'Conta só o que desligou depois da limpeza'],
+  ['q', 'É T1 com mais de 3 anos sem limpeza?', 'Ou que nunca foi limpo.', 'T1 com 0,5 km ou mais', 'sim', 'Vai para o topo da lista'],
+  ['q', 'Foi limpo há pouco tempo?', 'Carência: T1 6 meses, T2 9 e T3 12.', 'cobriu 80% do trecho', 'sim', 'Sai da fila'],
+  ['r', 'Qual é a faixa?', '', [['P1', 'Nota 3 ou mais'], ['P2', 'De 1,2 a 3'], ['P3', 'De 0,6 a 1,2'], ['P4', 'Abaixo de 0,6']]],
+  ['p', 'Ordena', 'Por estado, regional, polo ou alimentador, e por T1, T2 ou T3.', 'do maior para o menor']],
+  c: ['Aqui a faixa (OS_STATUS) e a NAE (Crítica) se encontram. Uma base não muda a outra.', 'Clicar na linha mostra de onde veio cada parte da nota.']},
+
+busca: {n: 'Busca', f: 'Um campo só, no olho do ARGOS, acha qualquer coisa e leva até ela no mapa.', s: [
+  ['p', 'Entende o que você digitou', 'Ativo, poste, alimentador, OS, SS, unidade consumidora, município, polo ou coordenada.', 'a partir de 2 ou 3 letras'],
+  ['q', 'Tem mais de um resultado?', '', 'parte do código', 'sim', 'Mostra a lista e você escolhe'],
+  ['p', 'Leva até o lugar', 'Aproxima, marca o ponto e abre a ficha, sem sair do mapa.', 'mesmo mapa'],
+  ['p', 'Diz onde está', 'Alimentador, trecho e classe.', 'mesma classe do mapa']],
+  c: ['Aceita várias OS de uma vez, coladas do Excel.']}
+};

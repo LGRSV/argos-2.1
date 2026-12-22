@@ -10,10 +10,15 @@
 <div id="esq"><div class="lin"><button id="olho" class="vd red" aria-label="Buscar" aria-expanded="false"><img src="argos.png" alt="" width="38" height="26"></button>
 <div class="vd grp" id="classes" role="group" aria-label="Classes no mapa"></div></div>
 <div class="vd grp" id="camadas" role="group" aria-label="Camadas do mapa"></div>
-<div id="busca" class="vd" hidden><input id="q" type="search" placeholder="Alimentador, subestação, chave ou município" aria-label="Buscar" autocomplete="off"><div id="res" role="listbox"></div></div></div>
+<div id="busca" class="vd" hidden><input id="q" type="search" placeholder="Ativo, alimentador, subestação ou município" aria-label="Buscar" autocomplete="off"><div id="res" role="listbox"></div></div></div>
 <div id="dir"><div id="chips" aria-label="Alimentadores abertos"></div><button id="menu" class="vd red" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <nav id="mn" class="vd" hidden><a href="fluxograma/">Fluxograma</a><a href="escopo/">Escopo</a><a href="perguntas/">Perguntas</a></nav></div>
-<aside id="painel" class="vd" hidden aria-label="Alimentador"></aside><button id="aba" class="vd" hidden>Abrir painel</button>
+<aside id="painel" class="vd pn" hidden aria-label="Alimentador"></aside><button id="aba" class="vd" hidden>Abrir painel</button>
 <div id="legenda" class="vd"></div>
-<div id="canto"><div class="vd grp" id="fundo" role="group" aria-label="Fundo do mapa"></div><button id="tudo" class="vd bt">Tocantins</button><button id="cheia" class="vd red" aria-label="Tela cheia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
+<div id="canto"><div class="vd grp" id="fundo" role="group" aria-label="Fundo do mapa"></div><button id="tudo" class="vd bt">Tocantins</button><div class="vd grp" role="group" aria-label="Zoom"><button id="menos" aria-label="Afastar">−</button><button id="mais" aria-label="Aproximar">+</button></div><button id="cheia" class="vd red" aria-label="Tela cheia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
+<div id="baixo"><button id="gvb" class="vd">Extrair dados</button><button id="exe" class="vd" title="Ctrl + M">Croqui e relatórios</button></div>
+<section id="gv" class="vd" hidden aria-label="Dados do recorte"><div id="gpu" aria-hidden="true"></div><header><div id="gr"></div><button id="gdes">Desenhar área</button><span id="gst" role="status"></span><div id="gac"><button id="gexc" class="p">Excel de tudo</button><button id="gexa">Excel desta aba</button><button id="gkmz">KMZ</button><button id="gx" aria-label="Fechar">×</button></div></header>
+<p id="gvz">Clique num alimentador ou num trecho, escolha um polo ali em cima ou desenhe uma área no mapa. Ctrl + clique junta vários trechos.</p><div id="gt"></div><p id="gin"></p><div id="gab"><div id="gabas"></div><input id="gq" type="search" placeholder="Filtrar esta aba" aria-label="Filtrar esta aba"></div><div id="gb"><div id="gh"></div><div id="gc"></div></div></section>
+<div id="ex" hidden><div class="vd grp" id="exb" role="toolbar" aria-label="Escolher na rede"></div><form id="exc" class="vd" autocomplete="off" hidden><input name="a" placeholder="Do ativo ou poste" aria-label="Do ativo ou poste"><input name="b" placeholder="Até o ativo ou poste" aria-label="Até o ativo ou poste"><button>Escolher</button></form><p id="exd" class="vd" role="status"></p></div>
+<aside id="exl" class="vd pn" hidden aria-label="O que foi escolhido"></aside>
 <div id="dica" hidden></div><div id="aviso" role="status" hidden></div><script type="module" src="app.js"></script></body></html>

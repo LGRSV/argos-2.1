@@ -1,10 +1,20 @@
 """Passo 7b - Serviços no mapa: pontos de manutenção, OS geradas por inspeção, NAE e queimadas, e o arquivo de cada alimentador.
 Um ponto por ativo. De longe os pontos vizinhos se juntam e o número é a soma. As chaves dos números dizem o que cada um é:
 manutenção 3D25 = classe 3, DCMD, 2025; gerada 3V = classe 3, vencida; NAE 3n07 = classe 3, julho."""
-import collections, json, os
+import collections, json, os, re
 import gis as G, mapa as M
 
 DEP = {"DCMD": "D", "DEOP": "O", "DMSL": "S"}; SIT = {"vencida": "V", "a fazer": "P", "no prazo": "E", "fora do prazo": "F"}
+
+SIGLA = set("MT BT AT RD RDR RDU LD LT SE LM LV LE EED LDAT SIGFI TAP NR ETO MC MP DMSL PCB´S KV DJ RR".split())
+AC = dict(ARVORE="árvore", SUBSTITUICAO="substituição", MANUTENCAO="manutenção", INSTALACAO="instalação", CONEXAO="conexão", PENDENCIA="pendência", FORCA="força", MUTUO="mútuo", RELE="relé", NOTIFICACAO="notificação", CONSTRUCAO="construção", INSPECAO="inspeção", MEDIO="médio", TERMOGRAFICA="termográfica", DISTR="distribuição", A="a")
+
+
+def servico(t):
+    """'MC - CRUZETA' e 'Mc - cruzeta' são o mesmo serviço: um nome só, com acento e a sigla em maiúscula."""
+    o = []
+    for w in re.findall(r"[^\W\d_´]+(?:´S)?|.", re.sub(r"(?<=\w)/ ", "/", " ".join(str(t or "").split()))): k = G.sem_acento(w).replace("Ç", "C") if w.isalpha() else w.upper(); o.append(w.upper() if k in SIGLA or w.upper() in SIGLA else AC.get(k, w.lower()) if w.isalpha() else w)
+    x = "".join(o); m = re.match(r"((?:MC|MP|DMSL) *-? *)?(.*)", x); a, b = m.groups(); return (a or "") + b[:1].upper() + b[1:]
 
 
 def ponto(R, n):
@@ -41,7 +51,7 @@ def pontas(R, o):
     return [ponto(R, R.up[s0])] + [ponto(R, n) for n in dict.fromkeys(f)][:12]
 
 
-def tudo(R, IN, ULTI, GE, MA, NA, QU, pasta):
+def tudo(R, IN, ULTI, GE, MA, NA, QU, pasta, ano=None):
     os.makedirs(pasta + "/sv", exist_ok=True); S = collections.defaultdict(lambda: dict(pt=[], ins=[], ger=[], man=[], nae=[])); ip, res = {}, dict(ins={}, man=collections.Counter(), ger=collections.Counter(), nae=collections.Counter())
     tm, tg, tn = ({} for _ in range(3)); d8 = lambda d: d.year * 10000 + d.month * 100 + d.day if d else 0; esq = []; ie = {}
     def pt(al, ativo, no, t):
@@ -49,6 +59,7 @@ def tudo(R, IN, ULTI, GE, MA, NA, QU, pasta):
         if k not in ip: ip[k] = len(L); L.append([ativo, *(ponto(R, no) if no is not None else (0, 0)), R.trechos[t]["classe"] if t is not None else 0, t + 1 if t is not None else 0])
         return ip[k]
     def tipo(x):
+        x = servico(x)
         if x not in ie: ie[x] = len(esq); esq.append(x)
         return ie[x]
     def soma(tt, no, al, ch):
@@ -69,15 +80,16 @@ def tudo(R, IN, ULTI, GE, MA, NA, QU, pasta):
     for o in NA:
         if o["bt"]: continue
         t = o["trecho"]; al = R.trechos[t]["al"] if t is not None else o["al"]; c = R.trechos[t]["classe"] if t is not None else 0; ch = "%dn%s" % (c, o["mes"][4:])
-        S[al]["nae"].append([o["id"], int(o["ini"].strftime("%Y%m%d%H%M")), o["tipo"], o["sub"], o["cons"], o["chi"], o["dec"], o["fec"], o["dur"], pt(al, o["ativo"], o["no"], t), o["al"] if o["al"] != al else ""]); res["nae"][ch] += 1; soma(tn, o["no"], al, ch)
+        S[al]["nae"].append([o["id"], int(o["ini"].strftime("%Y%m%d%H%M")), o["tipo"], servico(o["sub"]), o["cons"], o["chi"], o["dec"], o["fec"], o["dur"], pt(al, o["ativo"], o["no"], t), o["al"] if o["al"] != al else ""])
+        if ano is None or o["ini"].year == ano: res["nae"][ch] += 1; soma(tn, o["no"], al, ch)
     k = collections.defaultdict(lambda: [0, 0, 0])
     for s in range(R.N): k[IN[ULTI[s]]["dia"].year if ULTI[s] is not None else 0][R.classe[s] - 1] += R.m[s]
     res["ins"] = {str(a): [round(x) for x in v] for a, v in k.items()}; T = {}
     for nome, tt in (("man", tm), ("ger", tg), ("nae", tn)): T[nome], T[nome + "0"] = camada_pontos(tt)
     tam = M.fecha(pasta + "/serv.pmtiles", T)
     rede = set(R.al); fora = {q: sum(len(x[q]) for al, x in S.items() if al not in rede) for q in ("ins", "man", "ger", "nae")}      # OS de subestação ou de alimentador que não existe na rede
-    for al, x in S.items():
-        if al not in rede: continue
+    for al in rede:
+        x = S[al]                                                 # todo alimentador tem o seu arquivo, mesmo sem serviço
         for q in ("ins", "man", "ger", "nae"): x[q].sort(key=lambda r: -max(v for v in r[1:5] if isinstance(v, int) and v > 9999) if any(isinstance(v, int) and v > 9999 for v in r[1:5]) else 0)
         with open(f"{pasta}/sv/{al}.json", "w", encoding="utf-8") as f: json.dump(x, f, ensure_ascii=False, separators=(",", ":"))
     with open(pasta + "/queimadas.json", "w", encoding="utf-8") as f: json.dump(QU, f, ensure_ascii=False, separators=(",", ":"))

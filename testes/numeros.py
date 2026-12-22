@@ -1,0 +1,116 @@
+"""Confere se os números são os mesmos em todas as visões: base de origem, mapa (os pedaços publicados), arquivos dos painéis e totais do estado.
+Uso: numeros.py pasta_dos_dados [conferencia.json com os totais contados direto na base]. Sai com erro se algo não bater."""
+import collections, gzip, json, os, struct, sys
+sys.stdout.reconfigure(encoding="utf-8"); D = sys.argv[1]; E = []; J = lambda f: json.load(open(os.path.join(D, f), encoding="utf-8")); R, SV = J("resumo.json"), J("servicos.json")
+
+
+def ve(nome, a, b, tol=0):
+    ok = abs(a - b) <= tol; print("%s  %-58s %14s %14s" % ("ok    " if ok else "ERRADO", nome, f"{a:,.0f}", f"{b:,.0f}"))
+    if not ok: E.append(nome)
+
+
+def pmtiles(arq, z):
+    """Todas as feições de um zoom: (camada, tipo, atributos)."""
+    b = open(os.path.join(D, arq), "rb").read(); h = struct.unpack("<8Q", b[8:72]); vi = lambda b, p: _vi(b, p)
+    def dire(o, n):
+        d = gzip.decompress(b[o:o + n]); p = 0; n, p = _vi(d, p); E_, u = [], 0
+        for _ in range(n): v, p = _vi(d, p); u += v; E_.append([u, 0, 0, 0])
+        for k in (1, 2):
+            for e in E_: e[k], p = _vi(d, p)
+        for i, e in enumerate(E_): v, p = _vi(d, p); e[3] = v - 1 if v else E_[i - 1][3] + E_[i - 1][2]
+        return E_
+    a, f = (4 ** z - 1) // 3, (4 ** (z + 1) - 1) // 3; P = []
+    for e in dire(h[0], h[1]):
+        if e[1]: P.append(e)
+        else: P += dire(h[4] + e[3], e[2])
+    for i, run, n, o in P:
+        if a <= i < f: yield from camadas(gzip.decompress(b[h[6] + o:h[6] + o + n]))
+
+
+def _vi(b, p):
+    r = s = 0
+    while True:
+        c = b[p]; p += 1; r |= (c & 127) << s; s += 7
+        if c < 128: return r, p
+
+
+def campos(b):
+    p = 0
+    while p < len(b):
+        k, p = _vi(b, p); t = k & 7
+        if t == 0: v, p = _vi(b, p)
+        elif t == 2: n, p = _vi(b, p); v = b[p:p + n]; p += n
+        else: raise ValueError(t)
+        yield k >> 3, v
+
+
+def camadas(b):
+    for _, c in campos(b):
+        nome, F, K, V = "", [], [], []
+        for k, v in campos(c):
+            if k == 1: nome = v.decode()
+            elif k == 2: F.append(v)
+            elif k == 3: K.append(v.decode())
+            elif k == 4: x = next(campos(v)); V.append(x[1].decode() if x[0] == 1 else x[1])
+        for f in F:
+            i, tg = None, []
+            for k, v in campos(f):
+                if k == 1: i = v
+                elif k == 2:
+                    p = 0
+                    while p < len(v): x, p = _vi(v, p); tg.append(x)
+            yield nome, i, {K[tg[j]]: V[tg[j + 1]] for j in range(0, len(tg), 2)}
+
+
+als = [a[0] for a in R["als"]]; km = [0, 0, 0]; fx = collections.defaultdict(lambda: [0, 0, 0]); ins = collections.defaultdict(lambda: [0, 0, 0]); ntr = 0; ids = {}; som = collections.Counter(); al_km = {}
+for a in als:
+    d = J(f"al/{a}.json"); k = [0, 0, 0]
+    for t in d["tr"]:
+        c = t[2] - 1; k[c] += t[6]; ntr += 1; ids[t[0]] = (a, t[2], t[1])
+        for q, m in t[9].items(): fx[int(q) // 100 if int(q) else 0][c] += m
+        r = t[6]
+        for q, m in t[12].items(): ins[int(q) // 10000][c] += m; r -= m
+        ins[0][c] += r
+        if abs(sum(t[9].values()) - t[6]) > len(t[9]) + 1: E.append(f"{a} {t[1]}: faixa não soma o trecho")
+    al_km[a] = k; km = [x + y for x, y in zip(km, k)]
+    if len({t[1] for t in d["tr"]}) != len(d["tr"]): E.append(a + ": nome de trecho repetido")
+print("== km da rede, por classe: total do estado x soma dos alimentadores"); [ve(f"T{c + 1} (m)", R["km"][c], km[c], ntr) for c in range(3)]; ve("alimentadores com km diferente do painel", 0, sum(1 for a in R["als"] if any(abs(x - y) > a[6][i] + 1 for i, (x, y) in enumerate(zip(a[5], al_km[a[0]])))))
+print("== faixa e inspeção: a soma das situações dá a rede inteira"); T = lambda q: [sum(v[c] for v in q.values()) for c in range(3)]
+for c in range(3): ve(f"faixa T{c + 1}: anos + sem registro", T(fx)[c], R["km"][c], ntr); ve(f"faixa T{c + 1}: legenda do estado", sum(v[c] for v in R["faixa"].values()), R["km"][c], 200); ve(f"inspeção T{c + 1}: legenda do estado", sum(v[c] for v in SV["ins"].values()), R["km"][c], 200)
+ano = collections.defaultdict(lambda: [0, 0, 0]); an2 = collections.defaultdict(lambda: [0, 0, 0])
+for q, v in fx.items():
+    for c in range(3): ano[q // 100][c] += v[c]
+for q, v in R["faixa"].items():
+    for c in range(3): an2[int(q) // 100][c] += v[c]
+for y in sorted(ano): ve(f"faixa {y or 'sem registro'}: alimentadores x estado (m)", sum(ano[y]), sum(an2[y]), 40000)
+for y in sorted(ins): ve(f"inspeção {y or 'sem inspeção'}: alimentadores x estado (m)", sum(ins[y]), sum(SV["ins"].get(str(y), [0, 0, 0])), 40000)
+print("== pontos do mapa x arquivos dos alimentadores x totais do estado"); ct = {k: collections.Counter() for k in ("man", "ger", "nae")}; AN = max(int(str(r[1])[:4]) for a in als for r in J(f"sv/{a}.json")["nae"][:1]); fora = SV["fora"]; nl = collections.Counter()
+for a in als:
+    p = os.path.join(D, "sv", a + ".json")
+    if not os.path.exists(p): continue
+    s = J(f"sv/{a}.json"); pt = s["pt"]
+    for r in s["man"]: ct["man"]["%d%s%02d" % (pt[r[4]][3], r[2], r[3] // 10000 % 100)] += 1; nl["man"] += not pt[r[4]][1]
+    for r in s["ger"]: ct["ger"]["%d%s" % (pt[r[7]][3], r[2])] += 1; nl["ger"] += not pt[r[7]][1]
+    for r in s["nae"]:
+        if str(r[1]).startswith(str(AN)): ct["nae"]["%dn%02d" % (pt[r[9]][3], r[1] // 1000000 % 100)] += 1; nl["nae"] += not pt[r[9]][1]
+    for x in pt:
+        if x[4] and (ids.get(x[4], ("",))[0] != a or ids[x[4]][1] != x[3]): E.append(f"{a}: ativo {x[0]} com trecho ou classe de outro lugar")
+mp = {k: collections.Counter() for k in ct}; mp0 = {k: collections.Counter() for k in ct}
+for c, _, at in pmtiles("serv.pmtiles", 14):
+    for k, v in at.items():
+        if k != "a": mp[c][k] += v
+for c, _, at in pmtiles("serv.pmtiles", 6):
+    for k, v in at.items():
+        if k != "a" and c.endswith("0"): mp0[c[:-1]][k] += v
+for k, n in (("man", "Manutenção (OS)"), ("ger", "Insp→manut (OS)"), ("nae", "NAE (ocorrências)")):
+    f = sum(SV[k].values()); ve(n + ": legenda do estado x alimentadores", f, sum(ct[k].values()) + fora.get(k, 0) * (k != "nae")); ve(n + ": mapa de perto x com lugar", sum(mp[k].values()), sum(ct[k].values()) - nl[k]); ve(n + ": mapa de longe x de perto", sum(mp0[k].values()), sum(mp[k].values()))
+    ve(n + ": classe a classe, mapa x legenda", 0, sum(abs(mp[k][q] - SV[k].get(q, 0)) for q in set(mp[k]) | set(SV[k]) if q[0] != "0"))
+print("== linhas do mapa"); cl = {}
+for c, i, at in pmtiles("rede.pmtiles", 14):
+    if c == "mt" and i in ids and (ids[i][0] != at["a"] or ids[i][1] != at["c"] or at.get("n", ids[i][2]) != ids[i][2]): cl[i] = at
+    elif c == "mt" and i not in ids: cl[i] = at
+ve("linhas com classe, alimentador ou nome diferente do painel", 0, len(cl))
+if len(sys.argv) > 2:
+    B = json.load(open(sys.argv[2], encoding="utf-8")); print("== base de origem contada direto x site")
+    for n, (a, b) in B.items(): ve(n, a, b)
+print("\nERRADOS: %d" % len(E)); [print("  -", e) for e in E[:25]]; sys.exit(1 if E else 0)

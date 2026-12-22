@@ -2,9 +2,10 @@
 O ramo do site guarda só a última versão (sem histórico), para o repositório não crescer todo dia."""
 import json, os, re, shutil, subprocess, sys, time
 AQ = os.path.dirname(os.path.abspath(__file__)); L = json.load(open(os.path.join(AQ, "local.json"), encoding="utf-8")); S = L["site"]; v = time.strftime("%m%d%H%M")
-for d in (os.path.join(AQ, "site"), L["dados"]):
+for d in ((sys.argv[2] if len(sys.argv) > 2 else os.path.join(AQ, "site")), L["dados"]):
     if subprocess.run([sys.executable, os.path.join(AQ, "testes", "privacidade.py"), d]).returncode: sys.exit("não publiquei: tem dado sensível")
-shutil.copytree(os.path.join(AQ, "site"), S, dirs_exist_ok=True); shutil.rmtree(os.path.join(S, "dados"), ignore_errors=True); shutil.copytree(L["dados"], os.path.join(S, "dados"))
+if os.path.isdir(os.path.join(S, "dados", "al")) and "--encolheu-mesmo" not in sys.argv and subprocess.run([sys.executable, os.path.join(AQ, "testes", "queda.py"), os.path.join(S, "dados"), L["dados"]]).returncode: sys.exit("não publiquei: algum dado encolheu")
+shutil.copytree((sys.argv[2] if len(sys.argv) > 2 else os.path.join(AQ, "site")), S, dirs_exist_ok=True); shutil.rmtree(os.path.join(S, "dados"), ignore_errors=True); shutil.copytree(L["dados"], os.path.join(S, "dados"))
 with open(os.path.join(S, "dados", "versao.json"), "w") as f: json.dump({"v": v}, f)
 p = os.path.join(S, "index.html"); h = open(p, encoding="utf-8").read(); h = re.sub(r'(argos\.css|app\.js)(\?v=\d+)?"', r'\1?v=%s"' % v, h); open(p, "w", encoding="utf-8", newline="\n").write(h)
 g = lambda *a: subprocess.run(["git", "-C", S, *a], check=True, capture_output=True, text=True).stdout.strip()

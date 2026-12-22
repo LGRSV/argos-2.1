@@ -23,7 +23,7 @@ def tudo(R, FX, ULT, pasta, bases, bt=None, IN=(), ULTI=None):
         for a in {R.al[s] for s in o["vaos"]} or {o["al"]}: osal[a].add(i)
     ano = lambda s: FX[ULT[s]]["dia"].year if ULT[s] is not None else 0
     for s in range(R.N):
-        o = ULT[s]; d = FX[o]["dia"].year * 100 + FX[o]["dia"].month if o is not None else 0; fx[R.trecho[s]][d] += R.m[s]; fi[R.trecho[s]][IN[ULTI[s]]["dia"].year if ULTI and ULTI[s] is not None else 0] += R.m[s]; est[d][R.classe[s] - 1] += R.m[s]; b = bb.setdefault(R.al[s], [90, 180, -90, -180])
+        o = ULT[s]; d = FX[o]["dia"].year * 100 + FX[o]["dia"].month if o is not None else 0; fx[R.trecho[s]][int(FX[o]["dia"].strftime("%Y%m%d")) if d else 0] += R.m[s]; fi[R.trecho[s]][int(IN[ULTI[s]]["dia"].strftime("%Y%m%d")) if ULTI and ULTI[s] is not None else 0] += R.m[s]; est[d][R.classe[s] - 1] += R.m[s]; b = bb.setdefault(R.al[s], [90, 180, -90, -180])
         for la, lo in (R.geo[s][0], R.geo[s][-1]): b[0] = min(b[0], la); b[1] = min(b[1], lo); b[2] = max(b[2], la); b[3] = max(b[3], lo)
     als = []
     for a, ts in sorted(por.items()):
@@ -37,7 +37,7 @@ def tudo(R, FX, ULT, pasta, bases, bt=None, IN=(), ULTI=None):
     for s, m in zip(R.classe, R.m): q[s] += m
     grava(pasta + "/resumo.json", dict(bases=bases, km=[round(q[k]) for k in (1, 2, 3)], bt=round(sum((bt or {}).values())), faixa={str(d): [round(v) for v in w] for d, w in sorted(est.items(), reverse=True)}, als=als,
                                        regras=dict(prazo=bases.pop("_prazo"), avisa=bases.pop("_avisa"))))
-    busca(R, pasta); return len(als)
+    return len(als)
 
 
 def meio(R, v):
@@ -56,14 +56,3 @@ def onde(R, o, al):
 def centro(R, o):
     if not o["vaos"]: return None
     g = R.geo[o["vaos"][len(o["vaos"]) // 2]]; return [round(g[0][0], 5), round(g[0][1], 5)]
-
-
-def busca(R, pasta):
-    """Número da chave -> onde está. Um arquivo por começo de número, para baixar só o pedaço que a pessoa digitou."""
-    P = collections.defaultdict(list); os.makedirs(pasta + "/busca", exist_ok=True); tr = {}
-    for s in R.ordem:
-        if R.disp[s] and R.disp[s] not in tr: tr[R.disp[s]] = s
-    for n, c in R.chave.items():
-        la, lo = G.utm_ll(*c["xy"]); ss = R.adj.get(c["no"], ()); s = tr.get(n) if tr.get(n) is not None else ss[0] if ss else None
-        if s is not None: P[n[:3]].append([n, c["tipo"], R.al[s], R.trechos[R.trecho[s]]["nome"], round(la, 5), round(lo, 5), R.trecho[s] + 1])
-    for k, L in P.items(): grava(f"{pasta}/busca/{k}.json", L)
