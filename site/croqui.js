@@ -3,7 +3,7 @@
 import {metros} from './rede.js';
 import {textoOS} from './selecao.js';
 import {zip, baixa} from './xlsx.js';
-const CL = {leve: '#22d3ee', pesada: '#f97316'}, PT = '#0b0e10', GR = Math.PI / 180, nf = (x, c = 0) => x.toLocaleString('pt-BR', {minimumFractionDigits: c, maximumFractionDigits: c}), r3 = x => Math.round(x * 1000) / 1000;
+const CL = {leve: '#22d3ee', pesada: '#f97316', resto: '#fff'}, PT = '#0b0e10', GR = Math.PI / 180, nf = (x, c = 0) => x.toLocaleString('pt-BR', {minimumFractionDigits: c, maximumFractionDigits: c}), r3 = x => Math.round(x * 1000) / 1000;
 const X = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
 // lugares no modelo, em pontos [x, y, largura, altura]: satélite, esquema e as etiquetas de cima (c) e de baixo (b)
 const SAT = [57.75, 61.39, 612.05, 604.88], ESQ = [734.96, 56.34, 573.04, 612.49], ETQ = {c: [139.14, 110.83, 239.61, 86.54], b: [330.75, 557.91, 246.36, 91.48]};
@@ -16,13 +16,16 @@ export function utm(la, lo, z = Math.floor((lo + 180) / 6) + 1) {
   const soma = (a, b, o) => al.reduce((v, q, j) => v + q * a(2 * (j + 1) * x) * b(2 * (j + 1) * h), o); return {e: Math.round(5e5 + A * soma(Math.cos, Math.sinh, h)), n: Math.round(1e7 + A * soma(Math.sin, Math.cosh, x)), z};
 }
 
-// o que vai no croqui: o recorte do mapa com o que a pessoa mudou por cima (q: ini, fim, mun, leve, pesada, os, obra)
+// no começo do alimentador a rede não tem código nem poste: a ponta é o disjuntor, com o nome que o trecho traz (DJ AL01017017)
+const comeco = sel => { const p = sel.ini, dj = !p.cod && !p.poste && p.d < 1 && sel.trechos.map(t => t.ini).find(n => /^DJ /.test(n)); return dj ? {...p, cod: dj, nome: 'disjuntor ' + sel.al} : p; };
+// o que vai no croqui: o recorte do mapa com o que a pessoa mudou por cima (q: ini, fim, mun, leve, pesada, os, obra). resto: km escolhidos que ficaram sem marca
 function confere(sel, q) {
-  const km = k => Math.max(0, r3(q[k] == null ? sel[k] / 1000 : +q[k])) || 0, ponta = k => q[k] && sel.ativos.find(a => a.cod === q[k]) || sel[k];
+  const km = k => Math.max(0, r3(q[k] == null ? sel[k] / 1000 : +q[k])) || 0, escrito = k => String(q[k] ?? '').trim(), ponta = (k, p) => q[k] && sel.ativos.find(a => a.cod === q[k]) || p;
   let leve = km('leve'), pesada = km('pesada'); const nada = !leve && !pesada; if (nada) pesada = r3(sel.ext / 1000);
-  const ini = ponta('ini'), fim = ponta('fim'), mun = (q.mun || '').trim() || sel.mun[0] || '', ramal = !fim.cod && sel.trechos.length === 1 && !sel.trechos[0].parte;
+  const ini = ponta('ini', comeco(sel)), fim = ponta('fim', sel.fim), mun = escrito('mun') || sel.mun[0] || '', ramal = !fim.cod && sel.trechos.length === 1 && !sel.trechos[0].parte;
   let texto = textoOS({...sel, ini, fim, mun: [mun], leve: leve * 1000, pesada: pesada * 1000}); if (leve && pesada) texto = texto.replace('km/MT', `km/MT (${nf(leve, 3)} km leve/expedita + ${nf(pesada, 3)} km pesada/convencional)`);
-  return {ini, fim, mun, leve, pesada, nada, texto, os: (q.os || '').trim(), obra: (q.obra || '').trim(), nIni: ini.cod || ini.nome, nFim: fim.cod || (ramal ? 'FIM DE LINHA' + (fim.poste ? ` (POSTE ${fim.poste})` : '') : fim.nome)};
+  const resto = !nada && (sel.leve || sel.pesada) ? r3((sel.ext - (leve && sel.leve) - (pesada && sel.pesada)) / 1000) : 0;
+  return {ini, fim, mun, leve, pesada, resto, nada, texto, os: escrito('os'), obra: escrito('obra'), nIni: ini.cod || ini.nome, nFim: fim.cod || (ramal ? 'FIM DE LINHA' + (fim.poste ? ` (POSTE ${fim.poste})` : '') : fim.nome)};
 }
 // km de carro da base do polo até o começo; sem rota, linha reta x 1,35
 async function desloca(p, mun, polo) {
@@ -33,17 +36,18 @@ async function desloca(p, mun, polo) {
 
 // ---------------------------------------------------------------- figuras
 const TILE = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/', mx = lo => (lo + 180) / 360 * 256, my = la => 128 - 128 / Math.PI * Math.atanh(Math.sin(la * GR));
-// enquadra o escolhido com folga para as etiquetas: zoom, canto, metros por ponto e a conta de [lon, lat] para a figura
+// enquadra o escolhido com folga para as etiquetas: zoom, canto, metros por ponto e a conta de [lon, lat] para a figura.
+// Para no zoom 18, para sobrar vizinhança; um vão curto vai até o 20, para a linha não sumir debaixo dos pinos
 function enquadra([a0, o0, a1, o1], W, H, [lado, cima, baixo]) {
-  const x0 = mx(o0), y0 = my(a1), dx = mx(o1) - x0, dy = my(a0) - y0, z = Math.min(18, Math.log2(Math.min(W * (1 - 2 * lado) / (dx || 1e-9), H * (1 - cima - baixo) / (dy || 1e-9)))), k = 2 ** z, ox = (x0 + dx / 2) * k - W / 2, oy = (y0 + dy / 2) * k - H * (1 + cima - baixo) / 2;
+  const x0 = mx(o0), y0 = my(a1), dx = mx(o1) - x0, dy = my(a0) - y0, z = Math.min(Math.max(18, Math.min(20, Math.log2(150 / (Math.max(dx, dy) || 1e-9)))), Math.log2(Math.min(W * (1 - 2 * lado) / (dx || 1e-9), H * (1 - cima - baixo) / (dy || 1e-9)))), k = 2 ** z, ox = (x0 + dx / 2) * k - W / 2, oy = (y0 + dy / 2) * k - H * (1 + cima - baixo) / 2;
   return {z, ox, oy, mpp: 156543.03392 * Math.cos((a0 + a1) / 2 * GR) / k, p: (lo, la) => [mx(lo) * k - ox, my(la) * k - oy]};
 }
 // fotos do satélite que cobrem a figura. Onde não há foto neste zoom, vale o pedaço da foto do zoom de cima (até 6 acima)
 async function fotos({z, ox, oy}, W, H) {
-  const zt = Math.ceil(z), T = 256 * 2 ** (z - zt), L = [];
+  const zt = Math.min(19, Math.ceil(z)), T = 256 * 2 ** (z - zt), L = [];
   const uma = async (i, j) => { for (let s = 0; s <= 6; s++) { const f = 2 ** s, l = 256 / f, im = new Image(); im.crossOrigin = 'anonymous'; im.src = `${TILE}${zt - s}/${j >> s}/${i >> s}?blankTile=false`; if (await im.decode().then(() => true, () => false)) return [im, i % f * l, j % f * l, l, l, i * T - ox, j * T - oy, T + .5, T + .5]; } throw 0; };
   for (let i = Math.floor(ox / T); i * T < ox + W; i++) for (let j = Math.floor(oy / T); j * T < oy + H; j++) L.push(uma(i, j));
-  return Promise.race([Promise.all(L), new Promise((_, e) => setTimeout(e, 15000))]);
+  return Promise.race([Promise.all(L), new Promise((_, e) => setTimeout(e, 20000))]);
 }
 // letreiros que não se cobrem: cada um fica no primeiro lado livre do seu ponto. cheio: caixas ocupadas; fio: a linha escolhida, coberta só se não houver outro jeito
 const rastro = (a, b, r) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (2 * r)) || 1; return Array.from({length: n + 1}, (_, i) => [0, 1].map(k => a[k] + (b[k] - a[k]) * i / n)).map(([x, y]) => [x - r, y - r, x + r, y + r]); };
@@ -65,12 +69,13 @@ function letreiros(g, W, H, fio) {
 // o resto do alimentador em cinza, o escolhido sem marca em branco, Leve e Pesada nas cores do mapa. Sem marca nenhuma no mapa, vale o tipo do croqui
 function rede(g, q, sel, c, sat) {
   const risca = (L, cor, w) => { g.beginPath(); for (const l of L) l.p.forEach((a, i) => g[i ? 'lineTo' : 'moveTo'](...q.p(...a))); g.strokeStyle = cor; g.lineWidth = w; g.stroke(); };
-  const tem = sel.linhas.some(l => l.k), so = c.leve && c.pesada ? '' : c.leve ? 'leve' : 'pesada', de = t => sel.linhas.filter(l => { const k = tem ? l.k : so; return (c[k] ? k : '') === t; }), sem = de(''), leve = de('leve'), pesada = de('pesada');
+  const tem = !c.nada && sel.linhas.some(l => l.k), so = c.leve && c.pesada ? '' : c.leve ? 'leve' : 'pesada', de = t => sel.linhas.filter(l => { const k = tem ? l.k : so; return (c[k] ? k : '') === t; }), sem = de(''), leve = de('leve'), pesada = de('pesada');
   g.lineCap = g.lineJoin = 'round'; if (sat) { risca(sel.fundo, PT + '99', 5); risca(sem, PT + '99', 8); }
   risca(sel.fundo, sat ? '#c3cbd0' : '#6b767d', 2.5); risca(sem, '#fff', 4.5); if (sat) risca([...leve, ...pesada], '#fff', 11); risca(leve, CL.leve, 7); risca(pesada, CL.pesada, 7);
 }
+const NOME = {leve: 'Leve', pesada: 'Pesada', resto: 'Fora da limpeza'}, itens = c => Object.keys(NOME).filter(t => c[t]);
 function legenda(g, T, c, W, tam) {
-  const L = ['leve', 'pesada'].filter(t => c[t]).map(t => [CL[t], `${t === 'leve' ? 'Leve' : 'Pesada'} ${nf(c[t], 3)} km`]), w = Math.max(...L.map(l => T.mede(l[1], tam))) + 92, x = W - w - 20, h = 18 + 42 * L.length;
+  const L = itens(c).map(t => [CL[t], `${NOME[t]} ${nf(c[t], 3)} km`]), w = Math.max(...L.map(l => T.mede(l[1], tam))) + 92, x = W - w - 20, h = 18 + 42 * L.length;
   g.fillStyle = PT + 'e0'; g.beginPath(); g.roundRect(x, 20, w, h, 10); g.fill(); L.forEach(([cor, t], i) => { const y = 50 + 42 * i; g.fillStyle = cor; g.fillRect(x + 16, y - 6, 46, 11); T.escreve(t, x + 76, y, tam); }); T.cheio.push([x, 20, W, 20 + h]);
 }
 function escala(g, T, mpp, W, H, tam) {
@@ -82,7 +87,7 @@ function pino(g, T, [x, y]) {
 }
 // B: SAT ou ESQ; tela: largura, quando é só para ver na janela. Devolve {cv, pi, pf, ok}: a figura, onde caíram o início e o fim e se o satélite carregou
 async function figura(sel, c, B, tela) {
-  const sat = B === SAT, W = tela || (sat ? 1100 : 900), H = Math.round(W * B[3] / B[2]), tam = sat ? 28 : 24, cv = Object.assign(document.createElement('canvas'), {width: W, height: H}), g = cv.getContext('2d'), q = enquadra(sel.bb, W, H, tela ? [.1, .2, .16] : sat ? [.12, .31, .24] : [.1, .17, .14]), pi = q.p(c.ini.lo, c.ini.la), pf = q.p(c.fim.lo, c.fim.la);
+  const sat = B === SAT, W = tela || (sat ? 1100 : 900), H = Math.round(W * B[3] / B[2]), tam = sat ? 28 : 24, cv = Object.assign(document.createElement('canvas'), {width: W, height: H}), g = cv.getContext('2d'), n = itens(c).length, q = enquadra(sel.bb, W, H, sat && !tela ? [.12, .31, .24] : [.1, (100 + 42 * n) / H, .15]), pi = q.p(c.ini.lo, c.ini.la), pf = q.p(c.fim.lo, c.fim.la);
   let ok = true; g.fillStyle = sat ? '#dfe4de' : PT; g.fillRect(0, 0, W, H); if (sat) try { for (const a of await fotos(q, W, H)) g.drawImage(...a); } catch { ok = false; }
   rede(g, q, sel, c, sat); const T = letreiros(g, W, H, sel.linhas.flatMap(l => l.p.slice(1).flatMap((a, i) => rastro(q.p(...l.p[i]), q.p(...a), 5))));
   // no satélite do Excel, guarda o lugar das duas etiquetas e das linhas delas até os pinos
@@ -96,8 +101,9 @@ async function figura(sel, c, B, tela) {
 }
 
 // ---------------------------------------------------------------- Excel
-// texto como fórmula do Excel, com as células no lugar dos valores: quem mudar a célula muda a descrição
-const formula = (t, trocas) => trocas.reduce((f, [de, ref]) => f.replace(de, () => `"&${ref}&"`), `"${t.replace(/"/g, '""')}"`);
+// a descrição como fórmula do Excel, com as células no lugar dos valores: quem mudar a célula muda a descrição. O parêntese só aparece com os dois tipos
+const REFS = [[/(?<=aproximadamente )[\d.,]+/, 'ROUND(U11,IF(U11<10,2,1))'], [/(?<=km\/MT)( \(.*?\))?/, 'IF(AND(X26>0,X23>0)," ("&FIXED(X26,3,TRUE)&" km leve/expedita + "&FIXED(X23,3,TRUE)&" km pesada/convencional)","")'], [/(?<=Chave inicial )(?!conforme).+?(?= até )/, 'U3'], [/(?<=até a chave )[^,]+|(?<=até o )poste [^,]+/, 'U6'], [/(?<=no alimentador )[^,]+/, 'U9']];
+const formula = t => REFS.reduce((f, [de, ref]) => f.replace(de, () => `"&${ref}&"`), `"${t.replace(/"/g, '""')}"`);
 // campos (todos opcionais): ini e fim (código de um ativo do pedaço), mun, leve e pesada em km, desloc em km, os, obra
 export async function montaCroqui(sel, campos = {}) {
   const c = confere(sel, campos), avisos = c.nada ? [NADA] : [], conv = c.pesada > 0, km = r3(c.leve + c.pesada); let d = campos.desloc;
@@ -108,10 +114,10 @@ export async function montaCroqui(sel, campos = {}) {
   const E = [[s.pi, '$Y$2', Y2], [s.pf, '$Y$3', Y3]]; if (s.pi[1] > s.pf[1]) E.reverse(); const [[pc, cRef, cTxt], [pb, bRef, bTxt]] = E;
   const mira = (p, [x, y, w, h]) => [(SAT[0] + p[0] / s.cv.width * SAT[2] - x) / w, (SAT[1] + p[1] / s.cv.height * SAT[3] - y) / h].map(v => Math.round(v * 1e5)), [cx, cy] = mira(pc, ETQ.c), [bx, by] = mira(pb, ETQ.b);
   const v = {
-    ini: c.nIni, iniE: a.e, iniN: a.n, fim: c.nFim, fimE: b.e, fimN: b.n, fuso: a.z + 'S', al: sel.al, os: c.os, obra: c.obra, tipo: conv ? 'Convencional' : 'Expedita', km, leve: c.leve, pesada: c.pesada, desloc: d, volta: r3(d + km), total: r3(2 * (d + km)),
+    ini: c.nIni, iniE: a.e, iniN: a.n, fim: c.nFim, fimE: b.e, fimN: b.n, fuso: a.z + 'S', al: sel.al, os: c.os, obra: c.obra, tipo: conv ? 'Convencional' : 'Expedita', km, leve: c.leve, pesada: c.pesada, mista: conv ? c.leve : 0, desloc: d, volta: r3(d + km), total: r3(2 * (d + km)),
     T17: conv ? 'LIMPEZA (M²) PREVISTO 25501' : 'LIMPEZA EXPEDITA (M) 13602', U17: conv ? 'ABERTURA (M²) PREVISTO 25502' : '', T18: Math.round(conv ? c.pesada * 15000 * .8 : c.leve * 1000), U18: conv ? Math.round(c.pesada * 15000 * .2) : '', y23: +(c.pesada * .015).toPrecision(12), y26: Math.round(c.leve * 10000),
     Y2, Y3, cRef, cTxt, cx, cy, bRef, bTxt, bx, by, L41: `OS: ${c.os}\nChave Referência: ${c.nIni}\nAlimentador: ${sel.al}\nObra: ${c.obra}`, texto: c.texto,
-    formula: formula(c.texto, [[/(?<=aproximadamente )[\d.,]+/, 'ROUND(U11,IF(U11<10,2,1))'], [/(?<=\()[\d.,]+(?= km leve)/, 'FIXED(X26,3,TRUE)'], [/(?<=\+ )[\d.,]+(?= km pesada)/, 'FIXED(X23,3,TRUE)'], [c.nIni, 'U3'], [c.nFim, 'U6'], [sel.al, 'U9']])};
+    formula: formula(c.texto)};
   const arqs = modelo.map(([n, t, b64]) => [n, b64 ? Uint8Array.from(atob(t), q => q.charCodeAt(0)) : t.replace(/\{\{(\w+)\}\}/g, (_, k) => X(v[k]))]), img = async (cv, t) => new Uint8Array(await (await new Promise(r => cv.toBlob(r, t, .9))).arrayBuffer());
   arqs.push(['xl/media/image1.jpeg', await img(s.cv, 'image/jpeg')], ['xl/media/image4.png', await img(e.cv, 'image/png')]); const arq = t => t.replace(/[^\w.-]+/g, '_'), ch = arq(c.nIni);
   return {blob: new Blob([await zip(arqs)], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), nome: `CROQUI_CH_${ch}${ch.includes(sel.al) ? '' : '_' + arq(sel.al)}.xlsx`, avisos};
@@ -121,24 +127,25 @@ export async function montaCroqui(sel, campos = {}) {
 const CSS = `.cq{width:min(940px,calc(100vw - 20px));max-width:none;max-height:calc(100dvh - 20px);padding:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;color-scheme:dark;border:1px solid var(--vb);border-radius:14px;background:#12171a;color:var(--fg);font:15px/1.4 var(--f)}.cq::backdrop{background:rgb(0 0 0/.62)}
 .cq form{display:grid;grid-template-columns:minmax(0,11fr) minmax(0,12fr);gap:14px 20px;padding:0 20px}.cq header,.cq .tx,.cq .st,.cq footer{grid-column:1/-1}.cq p{margin:0}
 .cq header{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;padding:16px 44px 12px 0;background:#12171a;border-bottom:1px solid var(--ln)}.cq h2{margin:0;font:700 23px/1.1 var(--fc)}.cq header span{color:var(--mu)}.cq header button{position:absolute;right:-12px;top:6px;width:44px;height:44px;font-size:24px;border-radius:9px}.cq header button:hover{background:rgb(255 255 255/.12)}
-.cq .fg{aspect-ratio:1.012;border-radius:10px;overflow:hidden;background:#0b0e10}.cq canvas{display:block;width:100%}.cq .cp{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:space-between}.cq label{display:grid;gap:4px;color:var(--mu)}.cq .l{grid-column:1/-1}
+.cq .fg{aspect-ratio:1.012;border-radius:10px;overflow:hidden;background:#0b0e10}.cq .fg:empty{display:grid;place-items:center;color:var(--mu)}.cq .fg:empty:before{content:"Carregando a imagem"}.cq canvas{display:block;width:100%}.cq .cp{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:space-between}.cq label{display:grid;gap:4px;color:var(--mu)}.cq .l{grid-column:1/-1}
 .cq input,.cq select{width:100%;min-width:0;min-height:46px;font:500 16px var(--f);color:var(--fg);background:#0c0f11;border:1px solid #58636b;border-radius:9px;padding:0 12px}.cq .tx{font-size:16px}.cq .st{color:var(--ac);font-weight:600}.cq .st:empty{display:none}
 .cq footer{position:sticky;bottom:0;display:flex;justify-content:flex-end;gap:10px;padding:12px 0 16px;background:#12171a}.cq footer button{min-height:46px;padding:0 20px;border:1px solid var(--ln);border-radius:10px;font-weight:600;background:#1a2024}.cq footer button:hover{border-color:var(--ac)}.cq footer .p{background:var(--ac);border-color:var(--ac);color:#14181b;font-weight:700}.cq footer .p:hover{filter:brightness(1.12)}.cq button:disabled{opacity:.55;cursor:progress}
 @media(max-width:720px){.cq form{grid-template-columns:minmax(0,1fr);padding:0 14px}}`;
 export async function abreCroqui(sel, {avisa = () => {}} = {}) {
+  if (document.querySelector('dialog.cq')) return;                     // dois cliques seguidos abrem uma janela só
   const dlg = document.createElement('dialog'), nada = !sel.leve && !sel.pesada, km = m => r3(m / 1000).toFixed(3), maiuscula = s => s[0].toUpperCase() + s.slice(1);
   // na lista, primeiro a ponta do recorte e depois os ativos do pedaço, do mais perto dela ao mais longe
   const lista = p => `<option value="">${X(maiuscula(p.nome))}</option>` + sel.ativos.filter(a => a.cod !== p.cod).map(a => [metros([a.la, a.lo], [p.la, p.lo]), a]).sort((a, b) => a[0] - b[0]).map(([, a]) => `<option value="${X(a.cod)}">${X(`${a.nome} ${a.cod}, ${a.t}`)}</option>`).join('');
   dlg.className = 'cq'; dlg.setAttribute('aria-label', 'Croqui de limpeza de faixa');
   dlg.innerHTML = `<style>${CSS}</style><form><header><h2>Croqui de limpeza de faixa</h2><span>${X(sel.al)} · ${X(sel.se)}</span><button type="button" data-x aria-label="Fechar">×</button></header><div class="fg"></div><div class="cp">
-    <label class="l">Chave inicial<select name="ini" autofocus>${lista(sel.ini)}</select></label><label class="l">Chave final<select name="fim">${lista(sel.fim)}</select></label>
+    <label class="l">Chave inicial<select name="ini" autofocus>${lista(comeco(sel))}</select></label><label class="l">Chave final<select name="fim">${lista(sel.fim)}</select></label>
     <label>Leve (km)<input name="leve" type="number" min="0" step="0.001" value="${km(sel.leve)}"></label><label>Pesada (km)<input name="pesada" type="number" min="0" step="0.001" value="${km(nada ? sel.ext : sel.pesada)}"></label>
     <label>Município<input name="mun" list="cqm" required maxlength="80" autocomplete="off" value="${X(sel.mun[0] || '')}"><datalist id="cqm">${sel.mun.map(m => `<option value="${X(m)}">`).join('')}</datalist></label><label><span class="ds"></span><input name="desloc" type="number" min="0" step="any"></label>
-    <label>OS<input name="os" maxlength="60" autocomplete="off"></label><label>Obra<input name="obra" maxlength="60" autocomplete="off"></label></div>
-    <p class="tx"></p><p class="st" role="status">${nada ? NADA + '.' : ''}</p><footer><button type="button" data-x>Cancelar</button><button class="p">Baixar croqui</button></footer></form>`;
+    <label>OS<input name="os" maxlength="30" autocomplete="off"></label><label>Obra<input name="obra" maxlength="30" autocomplete="off"></label></div>
+    <p class="tx"></p><p class="st" role="status"></p><footer><button type="button" data-x>Cancelar</button><button class="p">Baixar croqui</button></footer></form>`;
   const f = dlg.querySelector('form'), $ = s => dlg.querySelector(s), campos = () => Object.fromEntries(new FormData(f)), agora = () => confere(sel, campos()); let mao = false, figs = 0, rotas = 0;
-  const texto = () => { $('.tx').textContent = agora().texto; }, rotulo = est => { $('.ds').textContent = est ? 'Deslocamento estimado (km)' : 'Deslocamento (km)'; };
-  // só vale a última figura e a última rota pedidas; deslocamento digitado não é trocado pelo da rota
+  const texto = () => { const c = agora(); $('.tx').textContent = c.texto; $('.st').textContent = c.nada || nada && !c.leve && c.pesada === r3(sel.ext / 1000) ? NADA + '.' : ''; }, rotulo = est => { $('.ds').textContent = est ? 'Deslocamento estimado (km)' : 'Deslocamento (km)'; };
+  // só vale a última figura e a última rota pedidas; deslocamento digitado não é trocado pelo da rota. 28 / 15: a letra de 28 da figura aparece com 15 na janela
   const desenha = async () => { const n = ++figs, r = await figura(sel, agora(), SAT, Math.round($('.fg').clientWidth * 28 / 15)); if (n === figs) $('.fg').replaceChildren(r.cv); };
   const rota = async () => { if (mao) return; const n = ++rotas, c = agora(); f.desloc.value = ''; f.desloc.placeholder = 'Calculando'; rotulo(); const r = await desloca(c.ini, c.mun, sel.polo).catch(() => ({km: ''})); if (n !== rotas) return; f.desloc.placeholder = ''; if (!mao) { f.desloc.value = r.km; rotulo(r.estimado); } };
   f.oninput = e => { if (e.target.name === 'desloc') { mao = e.target.value !== ''; rotulo(); } texto(); };

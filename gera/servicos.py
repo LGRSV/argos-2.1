@@ -53,10 +53,10 @@ def pontas(R, o):
 
 def tudo(R, IN, ULTI, GE, MA, NA, QU, pasta, ano=None):
     os.makedirs(pasta + "/sv", exist_ok=True); S = collections.defaultdict(lambda: dict(pt=[], ins=[], ger=[], man=[], nae=[])); ip, res = {}, dict(ins={}, man=collections.Counter(), ger=collections.Counter(), nae=collections.Counter())
-    tm, tg, tn = ({} for _ in range(3)); d8 = lambda d: d.year * 10000 + d.month * 100 + d.day if d else 0; esq = []; ie = {}
+    of = G.oficial(R); tm, tg, tn = ({} for _ in range(3)); d8 = lambda d: d.year * 10000 + d.month * 100 + d.day if d else 0; esq = []; ie = {}
     def pt(al, ativo, no, t):
         k = (al, ativo, no); L = S[al]["pt"]
-        if k not in ip: ip[k] = len(L); L.append([ativo, *(ponto(R, no) if no is not None else (0, 0)), R.trechos[t]["classe"] if t is not None else 0, t + 1 if t is not None else 0])
+        if k not in ip: ip[k] = len(L); L.append([of(ativo), *(ponto(R, no) if no is not None else (0, 0)), R.trechos[t]["classe"] if t is not None else 0, t + 1 if t is not None else 0])
         return ip[k]
     def tipo(x):
         x = servico(x)
@@ -70,7 +70,7 @@ def tudo(R, IN, ULTI, GE, MA, NA, QU, pasta, ano=None):
         for al in als:
             v = [s for s in o["vaos"] if R.al[s] == al]; k = collections.Counter(); tr = collections.Counter()
             for s in v: k[R.classe[s]] += R.m[s]; tr[R.trecho[s] + 1] += R.m[s]
-            S[al]["ins"].append([o["os"], tipo(o["tipo"]), d8(o["dia"]), d8(o["criada"]), [round(k[c]) for c in (1, 2, 3)], o["ini"], pontas(R, dict(vaos=v)) if v and o["insp"] else [], [t for t, _ in tr.most_common(40)], o["como"] if not v or o["como"] == "alimentador inteiro" else ""])
+            S[al]["ins"].append([o["os"], tipo(o["tipo"]), d8(o["dia"]), d8(o["criada"]), [round(k[c]) for c in (1, 2, 3)], of(o["ini"]), pontas(R, dict(vaos=v)) if v and o["insp"] else [], [t for t, _ in tr.most_common(40)], o["como"] if not v or o["como"] == "alimentador inteiro" else ""])
     for o in GE:
         s = o["vao"]; al = R.al[s] if s is not None else o["al"]; no = o["no"]; t = R.trecho[s] if s is not None else None; c = R.classe[s] if s is not None else 0
         S[al]["ger"].append([o["os"], tipo(o["tipo"]), SIT[o["sit"]], d8(o["dia"]), d8(o["lim"]), IN[o["insp"]]["os"], d8(IN[o["insp"]]["dia"]), pt(al, o["el"], no, t)]); res["ger"]["%d%s" % (c, SIT[o["sit"]])] += 1; soma(tg, no, al, "%d%s" % (c, SIT[o["sit"]]))

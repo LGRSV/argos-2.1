@@ -17,7 +17,7 @@ def cadastro(R):
 
 
 def tudo(R, FX, ULT, pasta, bases, bt=None, IN=(), ULTI=None):
-    os.makedirs(pasta + "/al", exist_ok=True); CAD, MU = cadastro(R); T = R.trechos; por = collections.defaultdict(list); osal = collections.defaultdict(set); fx = collections.defaultdict(collections.Counter); est = collections.defaultdict(lambda: [0, 0, 0]); bb = {}; fi = collections.defaultdict(collections.Counter)
+    os.makedirs(pasta + "/al", exist_ok=True); CAD, MU = cadastro(R); of = G.oficial(R); T = R.trechos; por = collections.defaultdict(list); osal = collections.defaultdict(set); fx = collections.defaultdict(collections.Counter); est = collections.defaultdict(lambda: [0, 0, 0]); bb = {}; fi = collections.defaultdict(collections.Counter)
     for t, x in enumerate(T): por[x["al"]].append(t)
     for i, o in enumerate(FX):
         for a in {R.al[s] for s in o["vaos"]} or {o["al"]}: osal[a].add(i)
@@ -32,7 +32,7 @@ def tudo(R, FX, ULT, pasta, bases, bt=None, IN=(), ULTI=None):
         c = CAD[a]; als.append([a, c["se"], c["polo"], c["reg"], [round(v, 4) for v in bb[a]], [round(v) for v in km], n, round((bt or {}).get(a, 0))])
         tr = [[t + 1, T[t]["nome"], T[t]["classe"], T[t]["ini"], T[t]["fim"][:8], len(T[t]["fim"]), round(T[t]["m"]), T[t]["fases"], [MU[m][0] for m in T[t]["mun"] if m in MU][:4], {str(d): round(m) for d, m in sorted(fx[t].items(), reverse=True)}, T[t]["cima"], meio(R, T[t]["vaos"]), {str(k): round(m) for k, m in fi[t].items() if k}] for t in ts]
         L = sorted((FX[i] for i in osal[a]), key=lambda o: str(o["dia"] or o["criada"] or ""), reverse=True)
-        grava(f"{pasta}/al/{a}.json", dict(al=a, **c, tr=tr, os=[[o["os"], o["sit"], str(o["dia"] or ""), str(o["criada"] or ""), o["km"], o["km_rede"], o["como"], o["ini"], o["fim"], [o["m"].get(k, 0) for k in (1, 2, 3)], o["av"], o["parcial"], o["mae"], centro(R, o), onde(R, o, a)] for o in L]))
+        grava(f"{pasta}/al/{a}.json", dict(al=a, **c, tr=tr, os=[[o["os"], o["sit"], str(o["dia"] or ""), str(o["criada"] or ""), o["km"], o["km_rede"], o["como"], of(o["ini"]), of(o["fim"]), [o["m"].get(k, 0) for k in (1, 2, 3)], o["av"], o["parcial"], o["mae"], centro(R, o), onde(R, o, a)] for o in L]))
     q = collections.Counter()
     for s, m in zip(R.classe, R.m): q[s] += m
     grava(pasta + "/resumo.json", dict(bases=bases, km=[round(q[k]) for k in (1, 2, 3)], bt=round(sum((bt or {}).values())), faixa={str(d): [round(v) for v in w] for d, w in sorted(est.items(), reverse=True)}, als=als,

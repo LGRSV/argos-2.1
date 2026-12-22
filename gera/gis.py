@@ -118,3 +118,8 @@ def _onde(Q, P, ini, bb):
                 j = v
             if d: out[i] = k; break
     return out
+
+
+def oficial(R):
+    """Troca o código digitado na OS (sem o zero da frente) pelo do cadastro: '300918007' -> '0300918007'. Aceita lista separada por vírgula."""
+    m = {n.lstrip("0"): n for n in R.chave}; return lambda s: ", ".join(m.get(p.lstrip("0"), p) for p in s.split(", ")) if isinstance(s, str) and s else s
